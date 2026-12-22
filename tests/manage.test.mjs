@@ -211,7 +211,7 @@ test('promote is suggested only for a plugin the user allowed', (t) => {
   configMain(['learn', 'off']);
   configMain(['promote', 'board@johantor', 'off']);
   configMain(['promote', 'personas@johantor', 'off']);
-  assert.deepEqual(readConfig(), { learn: false, promote: [] }, 'an empty list stays empty; each setting keeps the other');
+  assert.deepEqual(readConfig(), { learn: false, promote: [], vault: null }, 'an empty list stays empty; each setting keeps the other');
 });
 
 test('main prints a draft, and promoted logs the issue and ends the suggestion', (t) => {

@@ -156,7 +156,21 @@ Paths in *Map* and *Gotchas* are relative to `plugin/`, the directory users inst
   (`projectRoot()`: the nearest `.git`, else the folder) and its subfolders, and `my_lessons` the
   global lessons plus that project's; `--all` uses the base tables. The scope steers answers;
   it is not a boundary, since every row is the user's own.
-- `lib/lessons.mjs`: one OKF v0.2 file per lesson, `lessons/L<id>.md`, the source of truth;
+- `lib/vault.mjs`, `lib/init.mjs`, `commands/init.md`, `vault-template/`: the vault (#38), a
+  folder in Karpathy's LLM-wiki shape (`raw/`, `wiki/`, `outputs/`, the rules in its
+  `CLAUDE.md`). `config.json`'s `vault` names it; its `.brain/vault.json` marks it and holds the
+  mode, `local` or `git`, so a cloud session with only the repository finds it (`vaultRoot()`).
+  A vault whose marker is gone reads as none, and lessons fall back to `<brain dir>/lessons`.
+  `/brain:init <folder> local|git` copies the template's files the folder lacks (never replacing
+  one), writes the marker, copies the lessons in and rewrites their index from the files; the
+  old folder stays. `git` needs a `.git` there.
+- `hooks/guard.sh` and `lib/guard.mjs`: `PreToolUse` on `Edit|Write|MultiEdit|NotebookEdit`, in
+  the foreground, in cloud sessions too. In a vault it denies, as JSON with exit 0, a change to a
+  file that exists under `raw/` (a new one is fine) and any change under `wiki/lessons/`. Bash
+  can still write: a floor, not a sandbox.
+- `lib/lessons.mjs`: one OKF v0.2 file per lesson, `L<id>.md` in `lessonsDir()` (the vault's
+  `wiki/lessons/`, else `<brain dir>/lessons/`), the source of truth; in a `git` vault,
+  `projectLabel()` writes a project lesson's `project` as its folder name, not its path;
   frontmatter values are JSON (valid YAML), so `parse()` needs no YAML parser. The body holds no
   session text. `lessons/index.md` carries `okf_version` and lists every lesson. A lesson file is
   hard-linked into place, so an existing one is never replaced; `maxFileId()` keeps a lost

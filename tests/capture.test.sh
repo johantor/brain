@@ -71,7 +71,7 @@ if [ "$(mode "$CLAUDE_BRAIN_DIR")" = "700" ]; then _pass; else _fail "brain dir 
 # StopFailure lands before the next prompt asks whether its turn ended, and SubagentStart
 # loads the lessons into a subagent.
 wiring="$(dirname "${BASH_SOURCE[0]}")/../plugin/hooks/hooks.json"
-sync='["PostToolUseFailure","SessionEnd","Stop","StopFailure","SubagentStart","UserPromptSubmit"]'
+sync='["PostToolUseFailure","PreToolUse","SessionEnd","Stop","StopFailure","SubagentStart","UserPromptSubmit"]'
 if jq -e --argjson s "$sync" '[.hooks | to_entries[] | select(.value[0].hooks[0] | (.async != true) and (.timeout | type == "number")) | .key] | sort == $s' "$wiring" >/dev/null; then
   _pass
 else
@@ -95,6 +95,22 @@ else
 fi
 CLAUDE_CODE_REMOTE=true assert_allow "load in the cloud" "load.sh" '{"session_id":"s9","hook_event_name":"SessionStart","cwd":"/w/acme"}'
 if [ -z "$_stdout" ]; then _pass; else _fail "load.sh printed in a cloud session: $_stdout"; fi
+
+# PreToolUse runs guard.sh on file edits, and it refuses through JSON with exit 0, in the cloud
+# too, where scheduled researchers write a vault. The cases live in vault.test.mjs.
+if jq -e '.hooks.PreToolUse[0] | (.matcher == "Edit|Write|MultiEdit|NotebookEdit") and (.hooks[0].command | endswith("/hooks/guard.sh"))' "$wiring" >/dev/null; then
+  _pass
+else
+  _fail "PreToolUse must run guard.sh on Edit, Write, MultiEdit and NotebookEdit"
+fi
+vault="$(new_tmpdir)"
+mkdir -p "$vault/.brain" "$vault/raw"
+echo '{"mode":"local"}' >"$vault/.brain/vault.json"
+echo 'source' >"$vault/raw/a.md"
+CLAUDE_CODE_REMOTE=true assert_allow "guard in the cloud" "guard.sh" "{\"cwd\":\"$vault\",\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"raw/a.md\"}}"
+if jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1 <<<"$_stdout"; then _pass; else _fail "guard.sh did not refuse an edit in raw/: $_stdout"; fi
+assert_allow "guard outside raw" "guard.sh" "{\"cwd\":\"$vault\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"wiki/a.md\"}}"
+if [ -z "$_stdout" ]; then _pass; else _fail "guard.sh printed for a wiki page: $_stdout"; fi
 
 # Stop prints a reflection request only when learning is on and a turn ended clean after friction.
 config="$(dirname "${BASH_SOURCE[0]}")/../plugin/lib/config.mjs"

@@ -18,13 +18,15 @@ export function readConfig() {
   try {
     const c = JSON.parse(fs.readFileSync(file(), 'utf8'));
     const promote = Array.isArray(c.promote) ? c.promote.filter((p) => typeof p === 'string' && PLUGIN.test(p)) : DEFAULT_PROMOTE;
-    return { learn: c.learn === true || c.reflect === true, promote };
+    // `vault` is the folder `/brain:init` set (#38); anything but an absolute path reads as none.
+    const vault = typeof c.vault === 'string' && path.isAbsolute(c.vault) ? c.vault : null;
+    return { learn: c.learn === true || c.reflect === true, promote, vault };
   } catch {
-    return { learn: true, promote: DEFAULT_PROMOTE };
+    return { learn: true, promote: DEFAULT_PROMOTE, vault: null };
   }
 }
 
-function write(config) {
+export function write(config) {
   fs.mkdirSync(brainDir(), { recursive: true, mode: 0o700 });
   fs.writeFileSync(file(), `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
 }

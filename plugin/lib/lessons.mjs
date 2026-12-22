@@ -1,9 +1,13 @@
-// Lesson files: one OKF v0.2 document per lesson in <brain dir>/lessons/, the source of
-// truth (#3, "Store"). brain.db's `lessons` table indexes them. Values in the
-// frontmatter are written as JSON, which is valid YAML, so no YAML parser is needed.
+// Lesson files: one OKF v0.2 document per lesson in lessonsDir() (the vault's wiki/lessons,
+// else <brain dir>/lessons), the source of truth (#3, "Store"). brain.db's `lessons` table
+// indexes them. Values in the frontmatter are written as JSON, which is valid YAML, so no
+// YAML parser is needed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { brainDir, writeAtomic } from './paths.mjs';
+import { currentVault, lessonsDir } from './vault.mjs';
+
+export { lessonsDir };
 
 export const KINDS = ['preference', 'tool-habit', 'method-error', 'project-fact'];
 // The OKF root index lists every lesson, so a consumer sees what exists before opening files.
@@ -22,12 +26,14 @@ export function maxFileId() {
   return max;
 }
 
-export function lessonsDir() {
-  return path.join(brainDir(), 'lessons');
-}
-
 export function lessonFile(id) {
   return path.join(lessonsDir(), `L${id}.md`);
+}
+
+// A git vault leaves the machine, so it names a project by its folder, never its local path.
+// brain.db keeps the path, which is what loading matches on.
+export function projectLabel(project, vault = currentVault()) {
+  return vault?.mode === 'git' ? path.basename(project) : project;
 }
 
 // The OKF document for one lesson. Key order follows the spec: type first.
@@ -43,7 +49,7 @@ export function render(lesson) {
     sources: lesson.sources,
     observed_with: lesson.observedWith,
   };
-  if (lesson.project) front.project = lesson.project;
+  if (lesson.project) front.project = projectLabel(lesson.project);
   const lines = Object.entries(front).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
   // The body is never text from the session: the sources say where the lesson came from.
   return `---\n${lines.join('\n')}\n---\n\nDrafted by brain from ${lesson.sources.length} session(s); see \`sources\`.\n`;
