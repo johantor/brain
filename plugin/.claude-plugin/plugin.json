@@ -1,8 +1,8 @@
 {
   "name": "brain",
-  "version": "0.18.1",
+  "version": "1.0.0",
   "license": "Apache-2.0",
-  "description": "Learns from every Claude Code session. Hooks record each session's prompts, failing tool calls, denied permissions, interrupts and token use to a local SQLite file, scrubbed. It drafts lessons from your corrections and loads them in each session, where you forget or pin each one, turns three on one tool into a skill, and drafts an issue for a plugin whose agents keep needing a lesson; /brain:learn off stops it. /brain:report shows the records.",
+  "description": "A second brain for Claude Code. It learns lessons from your corrections in every session and loads them into the next, keeps them in a Markdown vault you read in Obsidian (local, or a git repository it syncs), turns your sources into a wiki with /brain:ingest, /brain:ask and /brain:lint, and runs researchers that follow your topics and rank a backlog of ideas worth sharing. Session records stay local and scrubbed.",
   "author": {
     "name": "johantor"
   },
@@ -11,7 +11,10 @@
     "claude-code",
     "memory",
     "learning",
-    "hooks"
+    "hooks",
+    "obsidian",
+    "second-brain",
+    "research"
   ],
   "commands": "./commands"
 }

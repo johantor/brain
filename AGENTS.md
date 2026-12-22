@@ -12,14 +12,15 @@ applies here.
 
 ## Repository layout
 
-- `plugin/`: the plugin: `.claude-plugin/`, `hooks/`, `lib/` and `commands/` (CLAUDE.md, *Map*).
+- `plugin/`: the plugin: `.claude-plugin/`, `hooks/`, `lib/`, `commands/`, `skills/` and
+  `vault-template/`, the files `/brain:init` lays into a vault (CLAUDE.md, *Map*).
   `README.md` and `CHANGELOG.md` stay at the root.
 - `tests/`: the hook suite (`capture.test.sh`, harness in `lib.sh`), the Node suite
   (`brain.test.mjs`), and `release.test.sh` for the release scripts.
 - `scripts/`: repo tooling, never part of the plugin's behaviour: `check-changelog.sh` (the
   release gate) and `release-notes.sh` (used by `auto-release.yml`). Copies of board's.
-- `docs/`: the site on GitHub Pages, and the user docs the README links: `learning.md` and
-  `records.md`. `style.css` is an exact copy of crew's `docs/style.css`;
+- `docs/`: the site on GitHub Pages, and the user docs the README links: `vault.md`,
+  `research.md`, `learning.md` and `records.md`. `style.css` is an exact copy of crew's `docs/style.css`;
   a layout the page needs beyond it goes in a `brain.css`.
 - `.github/`: `workflows/` (CI and release), `skills/` (the repo's own skills, never shipped:
   `code-review`, the one rubric Copilot reads through `copilot-instructions.md`;

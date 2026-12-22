@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** 2026-11-11
+**Effective date:** 2026-12-22
 
 This policy covers the `brain` plugin published from this repository and distributed through the
 `johantor` marketplace.
@@ -18,16 +18,22 @@ project names scrubbed, the tool name, exit code and Bash program of each failin
 each tool call's input, and timestamps. They never store tool output. At each session start the
 plugin reads the transcripts under `~/.claude/projects` for token counts, interrupts, the model,
 the Claude Code version and lesson citations, of which it keeps only the lesson id. Records are
-deleted after 90 days. Lessons are stored as files in `~/.claude/brain/lessons/`, scrubbed the
-same way, and each change to one is logged in `~/.claude/brain/changes.log`. Errors go to
-`~/.claude/brain/errors.log` without the hook payload.
+deleted after 90 days. Lessons are stored as files, scrubbed the same way, in the vault's
+`wiki/lessons/` once you make one with `/brain:init`, else in `~/.claude/brain/lessons/`. Each
+change to one is logged in `~/.claude/brain/changes.log`. Errors go to
+`~/.claude/brain/errors.log` without the hook payload. The records never go into the vault.
 
 ## Data that leaves your machine
 
-None, from the plugin. It makes no network requests, and in a Claude Code cloud session it records
-nothing. With learning on (the default; `/brain:learn off` stops it), the lessons for the current
-project become part of the session's context, so Claude Code sends them to Anthropic like the rest
-of that session. Claude Code itself sends your prompts to Anthropic, under
+Only what you set up. In a `git` vault, brain commits the vault and pushes it to the remote you
+chose: your lessons (a project lesson names its project by folder, not by path), your sources and
+your wiki. In a `local` vault, brain pushes nothing. The researchers search and read the web
+through Claude Code's own tools; brain makes no network request of its own besides `git`. In a
+Claude Code cloud session, brain records nothing.
+
+With learning on (the default; `/brain:learn off` stops it), the lessons for the current project
+become part of the session's context, so Claude Code sends them to Anthropic like the rest of
+that session. Claude Code itself sends your prompts to Anthropic, under
 [Anthropic's Privacy Policy](https://www.anthropic.com/legal/privacy), with or without this plugin.
 
 ## Third parties
@@ -36,8 +42,7 @@ The maintainers share no data with anyone, because they receive none.
 
 ## Changes to this policy
 
-Changes are made in this file, and its history is public in this repository's git log. A later
-phase that loads lessons into sessions updates this file first.
+Changes are made in this file, and its history is public in this repository's git log.
 
 ## Contact
 

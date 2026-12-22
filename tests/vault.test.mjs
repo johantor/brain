@@ -12,6 +12,7 @@ import { main as init } from '../plugin/lib/init.mjs';
 import { lessonFile, parse } from '../plugin/lib/lessons.mjs';
 import { check, store } from '../plugin/lib/propose.mjs';
 import { lint } from '../plugin/lib/lint.mjs';
+import { due, topics } from '../plugin/lib/research.mjs';
 import { sync } from '../plugin/lib/sync.mjs';
 import { currentVault, findVault, lessonsDir } from '../plugin/lib/vault.mjs';
 
@@ -197,4 +198,19 @@ test('sync stops on a conflict and leaves no rebase behind', (t) => {
   assert.match(r.line, /conflict/);
   assert.equal(fs.existsSync(path.join(vault, '.git', 'rebase-merge')), false);
   assert.equal(fs.readFileSync(path.join(vault, 'CLAUDE.md'), 'utf8'), 'mine\n');
+});
+
+test('research reads the topics and the log, and says which topics are due', (t) => {
+  const { root } = setup(t);
+  const vault = path.join(root, 'vault');
+  init([vault, 'local']);
+  assert.deepEqual(due(vault).map((x) => x.name), [], 'the template example is not a topic');
+  fs.appendFileSync(path.join(vault, 'research', 'topics.md'), '\n## CSS\n- query: new CSS\n- every: week\n\n## Agents\n- every: day\n\n## Odd\n- every: fortnight\n');
+  fs.appendFileSync(path.join(vault, 'wiki', 'log.md'), '\n## [2026-12-20] research | CSS\n## [2026-12-10] research | Agents\n## [2026-12-21] research | Agents\n');
+  const now = Date.parse('2026-12-22T09:00:00Z');
+  const byName = Object.fromEntries(due(vault, now).map((x) => [x.name, x]));
+  assert.deepEqual([byName.CSS.due, byName.CSS.last, byName.CSS.days], [false, '2026-12-20', 7]);
+  assert.deepEqual([byName.Agents.due, byName.Agents.last], [true, '2026-12-21'], 'a day has passed since the latest run');
+  assert.deepEqual([byName.Odd.due, byName.Odd.days, byName.Odd.last], [true, 7, null], 'an unknown interval reads as a week');
+  assert.equal(topics('## A\n- query: x\n- Every: Month\n')[0].fields.every, 'Month');
 });

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>brain — a Claude Code plugin that learns from every session</title>
-<meta name="description" content="brain is a Claude Code plugin that learns from every session: it records what went wrong, drafts lessons from your corrections, and loads them into later sessions. Local only.">
+<title>brain — a second brain for Claude Code</title>
+<meta name="description" content="brain is a Claude Code plugin: it learns from your corrections in every session, keeps what it learns in a Markdown vault you read in Obsidian, turns your sources into a wiki, and runs researchers that rank what is worth sharing.">
 <link rel="canonical" href="https://johantor.github.io/brain/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="brain — learns from every Claude Code session">
-<meta property="og:description" content="Lessons from your own corrections, loaded into later sessions, and yours to keep or forget. Local only.">
+<meta property="og:title" content="brain — a second brain for Claude Code">
+<meta property="og:description" content="Lessons from your sessions, a wiki from your sources, and researchers that follow your topics. In a vault of Markdown you own.">
 <meta property="og:url" content="https://johantor.github.io/brain/">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f3bff'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='900' font-size='17' fill='white'%3Eb%3C/text%3E%3C/svg%3E">
@@ -20,10 +20,11 @@
   <div class="wrap">
     <span class="brand">brain<i>.</i></span>
     <ul>
-      <li><a href="#how">How it works</a></li>
-      <li><a href="#control">Your control</a></li>
+      <li><a href="#parts">How it fits</a></li>
+      <li><a href="#vault">Vault</a></li>
+      <li><a href="#research">Research</a></li>
+      <li><a href="#learn">Lessons</a></li>
       <li><a href="#privacy">Privacy</a></li>
-      <li><a href="#install">Install</a></li>
       <li><a href="https://github.com/johantor/brain">GitHub&nbsp;↗</a></li>
     </ul>
   </div>
@@ -31,88 +32,186 @@
 
 <header class="hero">
   <div class="wrap">
-    <div class="eyebrow">Claude Code plugin · learns from every session</div>
-    <h1>Make the same mistake <em>once.</em></h1>
-    <p class="lede">You correct Claude, and the next session makes the same mistake. brain reads each
-      finished session, drafts a <strong>lesson from your own words</strong>, loads it into later
-      sessions, and <strong>you keep or forget each one</strong>. No <code>/learn</code> step.</p>
+    <div class="eyebrow">Claude Code plugin · a second brain</div>
+    <h1>Everything you learn, <em>kept.</em></h1>
+    <p class="lede">brain learns from your corrections in every coding session, keeps it in a
+      <strong>vault of Markdown you read in Obsidian</strong>, turns what you clip and read into a
+      wiki, and runs <strong>researchers that follow your topics</strong> and rank what is worth a
+      talk, a post or a note to your colleagues.</p>
 
     <div class="install" id="install">
 <pre id="cmd"><span class="p">$ </span>claude plugin marketplace add johantor/plugins
 <span class="p">$ </span>claude plugin install brain@johantor</pre>
       <button class="copy" id="copy" type="button">Copy commands</button>
     </div>
-    <p class="hint">It learns from the first session. <code>/brain:learn off</code> stops the
-      drafting and the loading.</p>
+    <p class="hint">Then, in Claude Code: <code>/brain:init ~/notes/vault local</code>. It learns from
+      the first session; <code>/brain:learn off</code> stops it.</p>
 
     <div class="cta">
-      <a class="btn primary" href="#how">See how it learns</a>
+      <a class="btn primary" href="#parts">See how it fits</a>
       <a class="btn" href="https://github.com/johantor/brain">Source on GitHub</a>
     </div>
   </div>
 </header>
 
-<section id="how">
+<section id="parts">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker">How it works</div>
-      <h2>Code decides when. Claude only drafts.</h2>
-      <p>Hooks write the signals, rules in code decide when to reflect and what to keep, and a lesson
-        is checked before it is stored.</p>
+      <div class="kicker">How it fits</div>
+      <h2>A process, a memory, a window.</h2>
+      <p>Each part has one job, and the memory is plain files you own. Uninstall brain and the
+        vault stays.</p>
     </div>
     <ol class="steps">
-      <li><b>Record the friction</b><span>Failing calls, denied permissions, interrupts and
-        corrections such as "no, …" go to a local SQLite file, scrubbed. Ask the
-        <code>brain</code> skill what keeps failing, or run <code>/brain:report</code>.</span></li>
-      <li><b>Reflect at a clean stop</b><span>After friction, the first turn that ends clean asks
-        Claude to draft at most two lessons from what you said. brain rejects scripts, URLs, paths
-        and commands with arguments.</span></li>
-      <li><b>Load into later sessions</b><span>Lessons load at session start, this project's first,
-        within about 1,000 tokens. Claude cites a lesson's ID when it changes what Claude does.
-        Three on one tool become a skill.</span></li>
+      <li><b>brain is the process</b><span>It runs inside Claude Code: hooks that learn from your
+        sessions, and commands that ingest, answer, lint and research.</span></li>
+      <li><b>The vault is the memory</b><span>Markdown in the shape of Karpathy's LLM wiki: sources
+        kept as saved, a wiki Claude writes from them, your lessons, topics and backlog.</span></li>
+      <li><b>Obsidian is the window</b><span>Browse, link and read it in Obsidian, or any editor.
+        Keep it as local files, or in a git repository brain syncs for you.</span></li>
     </ol>
   </div>
 </section>
 
-<section id="control">
+<section id="vault">
+  <div class="wrap split">
+    <div>
+      <div class="sec-head">
+        <div class="kicker">The vault</div>
+        <h2>Sources in. A wiki out.</h2>
+        <p>Clip an article, save a newsletter, drop in a PDF. Say <code>/brain:ingest</code> and
+          Claude writes a summary, updates every topic it touches, and links it all. Ask the wiki
+          a question and get an answer with its pages.</p>
+      </div>
+      <ul class="checks">
+        <li><b>Sources stay as saved.</b> A hook refuses an edit under <code>raw/</code>.</li>
+        <li><b>One file of rules.</b> The vault's <code>CLAUDE.md</code> says how; change it as you like.</li>
+        <li><b>Kept healthy.</b> <code>/brain:lint</code> finds broken links, orphans, conflicts and stale claims.</li>
+      </ul>
+    </div>
+<pre class="logline"><span class="c"># your vault</span>
+CLAUDE.md            <span class="c">the rules</span>
+raw/                 <span class="c">clips, newsletters, research</span>
+wiki/
+  <span class="k">index.md</span>           <span class="c">every page, one line</span>
+  <span class="k">log.md</span>             <span class="c">## [2026-12-22] ingest | …</span>
+  topics/ people/ projects/ sources/
+  <span class="k">lessons/</span>           <span class="c">L12.md, from your sessions</span>
+outputs/             <span class="c">answers and drafts you kept</span>
+research/topics.md   <span class="c">what your researchers follow</span>
+<span class="x">backlog.md</span>           <span class="c">what is worth sharing</span></pre>
+  </div>
+</section>
+
+<section id="research">
+  <div class="wrap split">
+<pre class="logline"><span class="c"># backlog.md, highest score first</span>
+<span class="k">15</span>  View transitions across pages
+    <span class="c">"Page changes that animate, with no framework"</span>
+    talks · [[view-transitions]] · <span class="x">idea</span>
+<span class="k">13</span>  @scope ships in every engine
+    <span class="c">"Scoped styles without BEM or CSS-in-JS"</span>
+    linkedin · [[css-scope]] · <span class="x">drafted</span>
+<span class="k">11</span>  Iterator helpers in JavaScript
+    <span class="c">"map and filter on any iterator"</span>
+    colleagues · [[iterator-helpers]] · <span class="x">idea</span></pre>
+    <div>
+      <div class="sec-head">
+        <div class="kicker">Researchers</div>
+        <h2>It reads the news for you.</h2>
+        <p>Name a topic, an audience and how often. Each run searches the web, files what it
+          finds with its source, writes it into the wiki, and ranks your backlog: how new, how
+          relevant to your work, how well sourced, how timely.</p>
+      </div>
+      <ul class="checks">
+        <li><b>On a schedule.</b> A Claude Code cloud task runs them on your vault's repository.</li>
+        <li><b>Snippets that matter.</b> A short demo per feature, never a whole codebase.</li>
+        <li><b>Never posts.</b> It drafts when you ask. Sharing is yours.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="learn">
   <div class="wrap">
     <div class="sec-head">
-      <div class="kicker">Your control</div>
-      <h2>Every change is yours to undo.</h2>
-      <p>A session starts with one line that lists what brain changed since the last one. Every change
-        is also in <code>~/.claude/brain/changes.log</code>.</p>
+      <div class="kicker">Lessons</div>
+      <h2>Make the same mistake <em>once.</em></h2>
+      <p>Code decides when to reflect and what to keep. Claude only drafts, from your own words.</p>
     </div>
-    <ul class="cmds">
-      <li><code>/brain:forget L12</code><span>Stops a lesson for good, or say "forget that lesson".</span></li>
-      <li><code>/brain:pin L12</code><span>Keeps a lesson, loaded first and never retired.</span></li>
-      <li><code>/brain:undo</code><span>Reverses brain's latest lesson change, an archive included.</span></li>
-      <li><code>/brain:forget S2</code><span>Stops a skill. A draft skill waits 3 days before it goes live.</span></li>
-    </ul>
+    <ol class="steps">
+      <li><b>Record the friction</b><span>Failing calls, denied permissions, interrupts and
+        corrections such as "no, …" go to a local SQLite file, scrubbed. Ask the
+        <code>brain</code> skill what keeps failing.</span></li>
+      <li><b>Reflect at a clean stop</b><span>After friction, Claude drafts at most two lessons
+        from what you said. brain rejects scripts, URLs, paths and commands with
+        arguments.</span></li>
+      <li><b>Load into later sessions</b><span>Lessons load at session start, this project's
+        first. Claude cites one, such as (L12), when it changes what Claude does.
+        <code>/brain:lessons</code> keeps, pins or forgets each.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="commands">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Commands</div>
+      <h2>Or just ask in plain words.</h2>
+    </div>
+    <div class="groups">
+      <div>
+        <h3>Vault</h3>
+        <ul>
+          <li><code>/brain:init</code>Make or show the vault</li>
+          <li><code>/brain:ingest</code>Sources into the wiki</li>
+          <li><code>/brain:ask</code>Answer from the wiki</li>
+          <li><code>/brain:lint</code>Health check</li>
+          <li><code>/brain:sync</code>Sync a git vault</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Research</h3>
+        <ul>
+          <li><code>/brain:research add</code>Follow a topic</li>
+          <li><code>/brain:research</code>Run the due topics</li>
+          <li><code>/brain:researchers</code>Run them on a schedule</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Lessons</h3>
+        <ul>
+          <li><code>/brain:lessons</code>Keep, pin or forget</li>
+          <li><code>/brain:forget L12</code>Stop one for good</li>
+          <li><code>/brain:undo</code>Reverse the last change</li>
+          <li><code>/brain:learn off</code>Stop learning</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Records</h3>
+        <ul>
+          <li><code>/brain:report</code>Sessions, failures, tokens</li>
+          <li><code>/brain:promote</code>Plugins a lesson may reach</li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
 <section id="privacy">
-  <div class="wrap split">
-    <div>
-      <div class="sec-head">
-        <div class="kicker">Privacy</div>
-        <h2>It stays on your machine.</h2>
-        <p>Prompts can hold client code and secrets. brain sends nothing anywhere.</p>
-      </div>
-      <ul class="checks">
-        <li><b>Signals, not output.</b> Tool output is never stored, so a fetched page cannot plant a lesson.</li>
-        <li><b>Scrubbed first.</b> Secrets, URLs, paths, hosts and project names become placeholders.</li>
-        <li><b>Yours alone.</b> <code>~/.claude/brain</code> is mode 700. In a cloud session the hooks do nothing.</li>
-      </ul>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Privacy</div>
+      <h2>Your records stay yours.</h2>
+      <p>Prompts can hold client code and secrets. brain keeps the records on your machine and
+        never puts them in the vault. Data leaves only where you set it to.</p>
     </div>
-<pre class="logline"><span class="c"># ~/.claude/brain/lessons/L12.md, one file per lesson</span>
----
-<span class="k">type</span>: "brain/lesson"
-<span class="k">description</span>: "Search with `rg`, not `grep -r`."
-<span class="k">kind</span>: "tool-habit"
-<span class="k">scope</span>: "global"
-<span class="k">status</span>: "draft"
----</pre>
+    <ul class="checks">
+      <li><b>Signals, not output.</b> Tool output is never stored, so a fetched page cannot plant a lesson.</li>
+      <li><b>Scrubbed first.</b> Secrets, URLs, paths, hosts and project names become placeholders.</li>
+      <li><b>Your remote, your choice.</b> A git vault goes to the repository you chose, with no local paths; a local one goes nowhere.</li>
+      <li><b>No employer material.</b> The vault's rules ask before anything that looks internal.</li>
+    </ul>
   </div>
 </section>
 
@@ -124,11 +223,13 @@
     </div>
     <ul class="cmds">
       <li><code>Claude Code</code><span>CLI, desktop or IDE extension, with plugin support.</span></li>
-      <li><code>Node.js 22.13+</code><span>On the <code>PATH</code> that Claude Code's hooks see, for <code>node:sqlite</code>. No packages to install.</span></li>
-      <li><code>Windows</code><span>Git for Windows, so the hook runs in Git Bash.</span></li>
+      <li><code>Node.js 22.13+</code><span>On the <code>PATH</code> that Claude Code's hooks see. No packages to install.</span></li>
+      <li><code>Obsidian</code><span>Optional: any Markdown editor reads the vault.</span></li>
+      <li><code>git</code><span>For a git vault and scheduled researchers, with push access set up.</span></li>
+      <li><code>Windows</code><span>Git for Windows, so the hooks run in Git Bash.</span></li>
     </ul>
-    <p class="note">Known gaps, such as a correction worded without "no" or "wrong", are listed in the
-      <a href="https://github.com/johantor/brain#known-gaps">README</a>.</p>
+    <p class="note">Known gaps, such as hooks that guard Claude's file tools but not a shell command,
+      are listed in the <a href="https://github.com/johantor/brain#known-gaps">README</a>.</p>
   </div>
 </section>
 
@@ -149,14 +250,15 @@
   <div class="wrap">
     <div class="flinks">
       <a href="https://github.com/johantor/brain">GitHub</a>
-      <a href="https://github.com/johantor/brain/blob/main/README.md">Docs</a>
+      <a href="https://github.com/johantor/brain/blob/main/docs/vault.md">Vault docs</a>
+      <a href="https://github.com/johantor/brain/blob/main/docs/research.md">Research docs</a>
       <a href="https://github.com/johantor/brain/releases">Releases</a>
       <a href="https://johantor.github.io/plugins/">Marketplace</a>
       <a href="https://johantor.github.io/crew/">crew</a>
       <a href="https://johantor.github.io/board/">board</a>
     </div>
     <p class="fine">Apache-2.0. The plugin collects no data and sends nothing to the maintainers.</p>
-    <p class="fine">An independent project. Not affiliated with or endorsed by Anthropic.</p>
+    <p class="fine">An independent project. Not affiliated with or endorsed by Anthropic or Obsidian.</p>
   </div>
 </footer>
 

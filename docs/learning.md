@@ -25,7 +25,9 @@ the global ones, pinned first, then newest first, up to about 1,000 tokens. They
 your `CLAUDE.md` and your messages win. Claude cites a lesson's ID, such as (L12), when one
 changes what it does.
 
-`~/.claude/brain/learned.md` lists the global lessons; the `brain` skill lists all of them. A
+Each lesson is a file, `L12.md`: in the vault's `wiki/lessons/` once you make one
+([vault.md](vault.md)), else in `~/.claude/brain/lessons/`. `~/.claude/brain/learned.md` lists
+the global lessons; the `brain` skill lists all of them. A
 session starts with one line that lists what changed since the last one, and every change is also
 in `~/.claude/brain/changes.log`.
 

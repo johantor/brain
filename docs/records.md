@@ -39,7 +39,9 @@ ask across projects. It suggests; it creates nothing.
    reflection, `UserPromptSubmit` and `PostToolUseFailure`, so their rows land before that
    decision, and `StopFailure`, so a turn that ended in an API error is not read as interrupted.
    A sixth, `hooks/load.sh` at `SessionStart` and `SubagentStart`, prints the lessons
-   to load. None fails a session: no Node, a bad payload or a locked database all exit 0.
+   to load. A seventh, `hooks/guard.sh` at `PreToolUse`, keeps a vault's sources and lessons as
+   brain left them ([vault.md](vault.md)). None fails a session: no Node, a bad payload or a
+   locked database all exit 0.
    Errors go to `~/.claude/brain/errors.log`.
 2. At each `SessionStart`, brain reads every transcript under `~/.claude/projects` that changed
    since its last read, whole, with the subagents' transcripts. The first run reads the last 90

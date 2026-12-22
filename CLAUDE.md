@@ -171,6 +171,14 @@ Paths in *Map* and *Gotchas* are relative to `plugin/`, the directory users inst
   records. `lib/lint.mjs` prints what a script can settle (broken `[[links]]` outside code,
   pages `index.md` does not link, orphans, no `sources`); the command reads the pages for
   contradictions and stale claims.
+- `lib/research.mjs`, `commands/research.md`, `researchers.md`: the researchers. Topics are the
+  `## <name>` sections of the vault's `research/topics.md` (`- every: day|week|month`, a week
+  when unknown; a name starting "Example" is skipped); a run is the log's
+  `## [YYYY-MM-DD] research | <name>` line, so `wiki/log.md` is the one record of when a topic
+  ran, and `due()` compares the two. The run itself, and `backlog.md`'s five 0-3 scores, are the
+  vault `CLAUDE.md`'s *Research* and *Backlog* sections, followed by Claude. `/brain:researchers`
+  prints the steps and a cloud task prompt that needs only the vault's rules, since a repository's
+  plugins are not installed in cloud sessions (account plugins are); brain creates no task.
 - `lib/sync.mjs`, `commands/sync.md`: in a `git` vault, `sync()` runs `git add -A`, commits
   `brain: <what>` when something is staged, pulls with rebase and pushes; with no upstream it
   pushes `-u origin HEAD` when `origin` exists, else only commits. Each git call is bounded

@@ -5,6 +5,28 @@ All notable changes to the `brain` plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-22
+
+brain becomes a second brain: a vault of Markdown, readable in Obsidian, holds your lessons, your
+sources and a wiki Claude writes from them, and researchers fill it on a schedule (#38).
+
+### Added
+
+- `/brain:init <folder> local|git` makes a folder brain's vault, in the shape of Karpathy's LLM
+  wiki, and copies your lessons into it.
+- `/brain:ingest`, `/brain:ask` and `/brain:lint` turn sources into wiki pages, answer from them,
+  and check the wiki's health.
+- A `git` vault syncs itself at each session start and after each vault command; `/brain:sync`
+  syncs it now.
+- `/brain:research` follows topics on the web and ranks `backlog.md`; `/brain:researchers` sets
+  them up as a scheduled cloud task.
+- A hook refuses an edit to a saved source under `raw/` or to a lesson.
+
+### Changed
+
+- With a vault, lessons live in its `wiki/lessons/`; in a `git` vault a project lesson names its
+  project by folder, not by path.
+
 ## [0.18.1] - 2026-11-27
 
 ### Changed
