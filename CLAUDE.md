@@ -171,6 +171,13 @@ Paths in *Map* and *Gotchas* are relative to `plugin/`, the directory users inst
   records. `lib/lint.mjs` prints what a script can settle (broken `[[links]]` outside code,
   pages `index.md` does not link, orphans, no `sources`); the command reads the pages for
   contradictions and stale claims.
+- `lib/sync.mjs`, `commands/sync.md`: in a `git` vault, `sync()` runs `git add -A`, commits
+  `brain: <what>` when something is staged, pulls with rebase and pushes; with no upstream it
+  pushes `-u origin HEAD` when `origin` exists, else only commits. Each git call is bounded
+  (`TIMEOUT_MS`, 30 s) with `GIT_TERMINAL_PROMPT=0`. A failed pull aborts its rebase; a rebase or
+  merge already in progress stops it. It never forces. The async `SessionStart` capture runs it
+  (failures to `errors.log`), and so does each vault command after it writes. Not in cloud
+  sessions through the hook: a scheduled researcher runs it itself.
 - `hooks/guard.sh` and `lib/guard.mjs`: `PreToolUse` on `Edit|Write|MultiEdit|NotebookEdit`, in
   the foreground, in cloud sessions too. In a vault it denies, as JSON with exit 0, a change to a
   file that exists under `raw/` (a new one is fine) and any change under `wiki/lessons/`. Bash

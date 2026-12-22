@@ -12,6 +12,7 @@ import { main as init } from '../plugin/lib/init.mjs';
 import { lessonFile, parse } from '../plugin/lib/lessons.mjs';
 import { check, store } from '../plugin/lib/propose.mjs';
 import { lint } from '../plugin/lib/lint.mjs';
+import { sync } from '../plugin/lib/sync.mjs';
 import { currentVault, findVault, lessonsDir } from '../plugin/lib/vault.mjs';
 
 const NOW = Date.parse('2026-12-22T12:00:00Z');
@@ -134,4 +135,66 @@ test('lint finds broken links, unindexed and orphan pages, and pages with no sou
   assert.deepEqual(r.unindexed, ['topics/lonely']);
   assert.deepEqual(r.orphans, ['topics/lonely']);
   assert.deepEqual(r.noSources, ['topics/agents']);
+});
+
+// A git vault cloned from a bare remote, so pull and push have somewhere to go.
+function gitVault(root) {
+  const remote = path.join(root, 'remote.git');
+  const vault = path.join(root, 'vault');
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
+  execFileSync('git', ['clone', '-q', remote, vault], { stdio: 'ignore' });
+  for (const [k, v] of [['user.email', 't@example.com'], ['user.name', 'T'], ['commit.gpgsign', 'false']]) execFileSync('git', ['-C', vault, 'config', k, v]);
+  return { remote, vault };
+}
+
+const log = (dir) => execFileSync('git', ['-C', dir, 'log', '--format=%s'], { encoding: 'utf8' }).trim().split('\n');
+
+test('sync commits, pulls and pushes a git vault, and leaves a local one alone', (t) => {
+  const { root } = setup(t);
+  const { remote, vault } = gitVault(root);
+  init([vault, 'git']);
+  // The first sync of an empty repository's clone sets the upstream.
+  const r = sync(vault, 'lessons');
+  assert.equal(r.ok, true, r.line);
+  assert.match(r.line, /committed and pushed/);
+  assert.deepEqual(log(remote), ['brain: lessons']);
+  fs.writeFileSync(path.join(vault, 'raw', 'clips', 'a.md'), 'a source\n');
+  assert.match(sync(vault, 'ingest').line, /committed, pulled and pushed/);
+  assert.deepEqual(log(remote), ['brain: ingest', 'brain: lessons']);
+  assert.match(sync(vault).line, /nothing new to commit/);
+  const local = path.join(root, 'local');
+  init([local, 'local']);
+  assert.match(sync(local).line, /local vault/);
+});
+
+test('sync commits without pushing when the vault has no remote', (t) => {
+  const { root } = setup(t);
+  const vault = path.join(root, 'vault');
+  execFileSync('git', ['init', '-q', vault]);
+  for (const [k, v] of [['user.email', 't@example.com'], ['user.name', 'T'], ['commit.gpgsign', 'false']]) execFileSync('git', ['-C', vault, 'config', k, v]);
+  init([vault, 'git']);
+  const r = sync(vault, 'ingest');
+  assert.equal(r.ok, true, r.line);
+  assert.match(r.line, /no remote/);
+  assert.deepEqual(log(vault), ['brain: ingest']);
+});
+
+test('sync stops on a conflict and leaves no rebase behind', (t) => {
+  const { root } = setup(t);
+  const { remote, vault } = gitVault(root);
+  init([vault, 'git']);
+  sync(vault);
+  // Someone else changes the same line and pushes first.
+  const other = path.join(root, 'other');
+  execFileSync('git', ['clone', '-q', remote, other], { stdio: 'ignore' });
+  for (const [k, v] of [['user.email', 'o@example.com'], ['user.name', 'O'], ['commit.gpgsign', 'false']]) execFileSync('git', ['-C', other, 'config', k, v]);
+  fs.writeFileSync(path.join(other, 'CLAUDE.md'), 'theirs\n');
+  execFileSync('git', ['-C', other, 'commit', '-qam', 'theirs']);
+  execFileSync('git', ['-C', other, 'push', '-q'], { stdio: 'ignore' });
+  fs.writeFileSync(path.join(vault, 'CLAUDE.md'), 'mine\n');
+  const r = sync(vault);
+  assert.equal(r.ok, false);
+  assert.match(r.line, /conflict/);
+  assert.equal(fs.existsSync(path.join(vault, '.git', 'rebase-merge')), false);
+  assert.equal(fs.readFileSync(path.join(vault, 'CLAUDE.md'), 'utf8'), 'mine\n');
 });

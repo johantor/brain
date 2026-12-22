@@ -17,4 +17,5 @@ description: "Answer a question from your vault's wiki, with links to the pages 
    your own knowledge.
 
 4. If the user asked to keep the answer (the word "keep" in `$ARGUMENTS`, or later in the
-   conversation), save it as the vault's rules say and name the file.
+   conversation), save it as the vault's rules say and name the file. Then run
+   `node "${CLAUDE_PLUGIN_ROOT}/lib/sync.mjs" answer` with the Bash tool, and report its line.

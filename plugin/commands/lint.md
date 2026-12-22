@@ -20,4 +20,5 @@ description: "Check your vault's wiki: broken links, pages missing from the inde
    with no `Conflict` callout, near-duplicate pages, and claims on fast-moving topics whose
    newest source is more than 6 months old. Report each with its page.
 
-5. Add the `log.md` entry, and end with a short report: fixed, to review, and clean.
+5. Add the `log.md` entry, then run `node "${CLAUDE_PLUGIN_ROOT}/lib/sync.mjs" lint` with the
+   Bash tool. End with a short report: fixed, to review, clean, and the sync line.

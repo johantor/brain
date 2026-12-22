@@ -11,6 +11,8 @@ import { writeLearned } from './manage.mjs';
 import { decide } from './reflect.mjs';
 import { retireIdle } from './retire.mjs';
 import { lifecycle } from './skills.mjs';
+import { sync } from './sync.mjs';
+import { currentVault } from './vault.mjs';
 import { agentId, scan } from './scan.mjs';
 import { projectNames, scrub } from './scrub.mjs';
 
@@ -146,6 +148,12 @@ export async function main() {
       if (learn) {
         retireIdle(db);
         lifecycle(db);
+      }
+      // A git vault: commit the last sessions' lessons, and pull what scheduled researchers pushed.
+      const vault = currentVault();
+      if (vault?.mode === 'git') {
+        const r = sync(vault.dir, 'lessons and notes');
+        if (!r.ok) logError(new Error(r.line));
       }
     }
     if (payload?.hook_event_name === 'Stop' && typeof payload.session_id === 'string') {
