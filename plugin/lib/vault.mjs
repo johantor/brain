@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readConfig } from './config.mjs';
-import { brainDir } from './paths.mjs';
+import { brainDir, isMain } from './paths.mjs';
 
 export const MARKER = path.join('.brain', 'vault.json');
 export const MODES = ['local', 'git'];
@@ -42,3 +42,22 @@ export function vaultRoot(file) {
     dir = up;
   }
 }
+
+// The vault a command works on: the one the session runs in, as a scheduled task in the vault's
+// repository does, else the configured one.
+export function findVault(cwd = process.cwd()) {
+  return vaultRoot(path.join(cwd, 'x')) ?? currentVault()?.dir ?? null;
+}
+
+// `node vault.mjs`: prints the vault folder for the commands, or says how to make one.
+export function main(cwd = process.cwd()) {
+  const dir = findVault(cwd);
+  if (!dir) {
+    console.error('brain: no vault. Make one with /brain:init <folder> local|git.');
+    return 1;
+  }
+  console.log(dir);
+  return 0;
+}
+
+if (isMain(process.argv[1], import.meta.url)) process.exitCode = main();

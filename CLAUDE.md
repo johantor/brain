@@ -164,6 +164,13 @@ Paths in *Map* and *Gotchas* are relative to `plugin/`, the directory users inst
   `/brain:init <folder> local|git` copies the template's files the folder lacks (never replacing
   one), writes the marker, copies the lessons in and rewrites their index from the files; the
   old folder stays. `git` needs a `.git` there.
+- `commands/ingest.md`, `ask.md`, `lint.md`: the wiki's three operations. Each finds the vault
+  with `lib/vault.mjs` (`findVault()`: the vault the session runs in, else the configured one)
+  and follows the vault's `CLAUDE.md`, which holds the rules once and which the user may edit.
+  `/brain:ask` is the wiki's question; the `brain` skill (`lib/ask.mjs`) answers about the
+  records. `lib/lint.mjs` prints what a script can settle (broken `[[links]]` outside code,
+  pages `index.md` does not link, orphans, no `sources`); the command reads the pages for
+  contradictions and stale claims.
 - `hooks/guard.sh` and `lib/guard.mjs`: `PreToolUse` on `Edit|Write|MultiEdit|NotebookEdit`, in
   the foreground, in cloud sessions too. In a vault it denies, as JSON with exit 0, a change to a
   file that exists under `raw/` (a new one is fine) and any change under `wiki/lessons/`. Bash

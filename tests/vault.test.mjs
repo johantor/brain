@@ -11,7 +11,8 @@ import { refusal } from '../plugin/lib/guard.mjs';
 import { main as init } from '../plugin/lib/init.mjs';
 import { lessonFile, parse } from '../plugin/lib/lessons.mjs';
 import { check, store } from '../plugin/lib/propose.mjs';
-import { currentVault, lessonsDir } from '../plugin/lib/vault.mjs';
+import { lint } from '../plugin/lib/lint.mjs';
+import { currentVault, findVault, lessonsDir } from '../plugin/lib/vault.mjs';
 
 const NOW = Date.parse('2026-12-22T12:00:00Z');
 
@@ -104,4 +105,33 @@ test('the guard refuses an edit in raw/ or wiki/lessons/, and allows the rest', 
   assert.equal(edit(path.join(root, 'elsewhere', 'raw', 'a.md'), '/'), null, 'outside a vault');
   assert.equal(refusal({ cwd: vault, tool_input: { notebook_path: 'raw/clips/a.md' } }) !== null, true);
   assert.equal(refusal({ cwd: vault, tool_input: {} }), null);
+});
+
+test('findVault prefers the vault the session runs in, then the configured one', (t) => {
+  const { root } = setup(t);
+  const a = path.join(root, 'a');
+  const b = path.join(root, 'b');
+  init([a, 'local']);
+  init([b, 'local']);
+  assert.equal(findVault(path.join(a, 'wiki')), a);
+  assert.equal(findVault(root), b);
+  fs.rmSync(path.join(b, '.brain'), { recursive: true });
+  assert.equal(findVault(root), null);
+});
+
+test('lint finds broken links, unindexed and orphan pages, and pages with no sources', (t) => {
+  const { root } = setup(t);
+  const vault = path.join(root, 'vault');
+  init([vault, 'local']);
+  const page = (rel, text) => fs.writeFileSync(path.join(vault, 'wiki', rel), text);
+  fs.writeFileSync(path.join(vault, 'raw', 'clips', 'post.md'), 'a source\n');
+  page('index.md', '# Index\n\n- [[mcp]]: MCP\n- [[topics/agents|Agents]]\n');
+  page('topics/mcp.md', '---\ntype: topic\nsources:\n  - raw/clips/post.md\n---\n\nSee [[agents#Memory]], [[raw/clips/post.md]] and [[nowhere]].\n');
+  page('topics/agents.md', '---\ntype: topic\nsources: []\n---\n\nBack to [[MCP]].\n');
+  page('topics/lonely.md', '---\nsources: ["raw/clips/post.md"]\n---\n\nNo one links here.\n');
+  const r = lint(vault);
+  assert.deepEqual(r.broken, [['topics/mcp', 'nowhere']]);
+  assert.deepEqual(r.unindexed, ['topics/lonely']);
+  assert.deepEqual(r.orphans, ['topics/lonely']);
+  assert.deepEqual(r.noSources, ['topics/agents']);
 });
