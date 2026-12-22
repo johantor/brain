@@ -12,16 +12,14 @@ no telemetry, and no data of yours reaches the maintainers.
 
 ## Data processed on your machine
 
-The hooks write to `~/.claude/brain/brain.db` (directory mode 700, files mode 600): the session id
-and working directory, your prompts with secrets, URLs, e-mail addresses, paths, host names and
-project names scrubbed, the tool name, exit code and Bash program of each failing call, a hash of
-each tool call's input, and timestamps. They never store tool output. At each session start the
-plugin reads the transcripts under `~/.claude/projects` for token counts, interrupts, the model,
-the Claude Code version and lesson citations, of which it keeps only the lesson id. Records are
-deleted after 90 days. Lessons are stored as files, scrubbed the same way, in the vault's
-`wiki/lessons/` once you make one with `/brain:init`, else in `~/.claude/brain/lessons/`. Each
-change to one is logged in `~/.claude/brain/changes.log`. Errors go to
-`~/.claude/brain/errors.log` without the hook payload. The records never go into the vault.
+The prompt hook writes to `~/.claude/brain/brain.db` (directory mode 700, files mode 600): each
+session's id, working directory and times, and how often it was asked to reflect. It never stores
+a prompt's text or any tool output. Rows are deleted after 90 days. Lesson changes made on this
+machine are kept there too, for undo, and logged in `~/.claude/brain/changes.log`. Lessons are
+files, with secrets, URLs, e-mail addresses, paths, host names and project names scrubbed from
+their text, in the vault's `wiki/lessons/` once you make one with `/brain:init`, else in
+`~/.claude/brain/lessons/`. Errors go to `~/.claude/brain/errors.log` without the hook payload.
+`brain.db` never goes into the vault.
 
 ## Data that leaves your machine
 

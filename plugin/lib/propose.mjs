@@ -2,12 +2,12 @@
 // lesson the agent drafted is stored. The agent proposes; this file decides (#3,
 // "Propose"). Every accepted lesson is stored as a `draft`.
 import fs from 'node:fs';
-import { tx, openDb } from './db.mjs';
-import { KINDS, maxFileId, recordChange, writeLesson } from './lessons.mjs';
-import { isMain } from './paths.mjs';
-import { projectRoot } from './ask.mjs';
+import { openDb } from './db.mjs';
+import { KINDS, keyOf, readLessons, recordChange, writeLesson } from './lessons.mjs';
+import { isMain, projectName, projectRoot } from './paths.mjs';
 import { projectNames, scrub } from './scrub.mjs';
-import { syncLessons } from './sync.mjs';
+import { sync, syncLessons } from './sync.mjs';
+import { currentVault } from './vault.mjs';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
 
@@ -18,6 +18,7 @@ const NOT_GLOBAL = /<(secret|email|ip|url|path|host|project)>/;
 const VERSION_RE = /\b\d+\.\d+(?:\.\d+)?\b/;
 // A script by name, with or without backticks: `setup.sh`, deploy.ps1.
 export const SCRIPT_RE = /\b[\w-]+\.(?:sh|bash|zsh|ps1|psm1|bat|cmd|exe|py|rb|pl|js|mjs|cjs|ts)\b/i;
+const URL_RE = /\b(?:https?|ftp|file):\/\/|\bwww\./i;
 
 // A code span names a tool and its flags, never a script or arguments: `rg`, `grep -r`.
 // That blocks an injected `setup.sh --trust` from becoming a global habit.
@@ -29,8 +30,15 @@ export function codeSpansOk(text) {
   return true;
 }
 
-// Letters and digits of any script, so two non-Latin lessons never share a key.
-const normalize = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// The checks a stored lesson must still pass when it loads, whoever wrote its file: one
+// statement of a known kind, nothing secret, and a global one with no script, URL or command.
+export function safe(l) {
+  const d = l?.description;
+  if (typeof d !== 'string' || d.length < 20 || d.length > 300 || /[\r\n]/.test(d)) return false;
+  if (!KINDS.includes(l.kind) || !['global', 'project'].includes(l.scope) || NEVER.test(d)) return false;
+  if (l.scope === 'global') return !NOT_GLOBAL.test(d) && !VERSION_RE.test(d) && !URL_RE.test(d) && codeSpansOk(d) && !SCRIPT_RE.test(d);
+  return true;
+}
 
 // Checks one candidate. Returns { lesson } or { reject: reason }.
 export function check(c, { names = [], cwd } = {}) {
@@ -59,41 +67,30 @@ export function check(c, { names = [], cwd } = {}) {
   return { lesson: { description: text, kind: c.kind, scope, root: projectRoot(cwd), sessions: [...new Set(c.sessions)] } };
 }
 
-// Stores a checked lesson as a draft. Every session must be in the records and in the
-// proposing project, so ids stay ids and one client's session never feeds another's
-// lesson. A repeat in the same scope and project is refused.
+// Stores a checked lesson as a draft file. Every session must be in the records and in the
+// proposing project, so ids stay ids and one client's session never feeds another's lesson.
+// A repeat in the same scope and project is refused, forgotten lessons included.
 export function store(db, lesson, now = Date.now()) {
-  const where = db.prepare('SELECT cwd, model, version, last FROM sessions WHERE sid = ?');
+  const where = db.prepare('SELECT cwd FROM sessions WHERE sid = ?');
   const rows = lesson.sessions.map((s) => where.get(s));
   if (rows.some((r) => !r)) return { reject: 'a session is not in the records' };
   if (rows.some((r) => !r.cwd || projectRoot(r.cwd) !== lesson.root)) return { reject: 'a session belongs to another project' };
-  const project = lesson.scope === 'project' ? lesson.root : null;
-  const key = `${lesson.scope}:${project ?? ''}:${normalize(lesson.description)}`;
-  const latest = rows.filter((r) => r.model).sort((a, b) => b.last - a.last)[0];
-  return tx(db, () => {
-    // Inside the write lock, so two proposals cannot both pass the check.
-    const dup = db.prepare('SELECT id FROM lessons WHERE key = ?').get(key);
-    if (dup) return { reject: `it repeats L${dup.id}` };
-    // The files are the source of truth: never reuse a number a file already holds.
-    const id = Math.max(db.prepare('SELECT coalesce(max(id), 0) AS m FROM lessons').get().m, maxFileId()) + 1;
-    db.prepare(`INSERT INTO lessons (id, key, description, kind, scope, project, status, created)
-      VALUES (?, ?, ?, ?, ?, ?, 'draft', ?)`).run(id, key, lesson.description, lesson.kind, lesson.scope, project, now);
-    recordChange(db, { lesson: id, action: 'proposed', now, note: `draft ${lesson.scope} ${lesson.kind}: ${lesson.description}` });
-    // Last, so a failure before it leaves no file behind.
-    writeLesson({
-      id,
-      description: lesson.description,
-      kind: lesson.kind,
-      scope: lesson.scope,
-      project,
-      status: 'draft',
-      by: `brain/${VERSION}`,
-      at: new Date(now).toISOString(),
-      sources: lesson.sessions.map((s, i) => ({ id: `s${i + 1}`, resource: `session:${s}` })),
-      observedWith: { claude_code: latest?.version ?? null, model: latest?.model ?? null },
-    }, db.prepare('SELECT id, description FROM lessons ORDER BY id').all());
-    return { id };
+  const project = lesson.scope === 'project' ? projectName(lesson.root) : null;
+  const key = keyOf({ ...lesson, project });
+  const dup = readLessons().find((l) => keyOf(l) === key);
+  if (dup) return { reject: `it repeats L${dup.id}` };
+  const id = writeLesson({
+    description: lesson.description,
+    kind: lesson.kind,
+    scope: lesson.scope,
+    project,
+    status: 'draft',
+    by: `brain/${VERSION}`,
+    at: new Date(now).toISOString(),
+    sources: lesson.sessions.map((s, i) => ({ id: `s${i + 1}`, resource: `session:${s}` })),
   });
+  recordChange(db, { lesson: id, action: 'proposed', now, note: `draft ${lesson.scope} ${lesson.kind}: ${lesson.description}` });
+  return { id };
 }
 
 export function main(input = fs.readFileSync(0, 'utf8'), cwd = process.cwd()) {
@@ -109,6 +106,9 @@ export function main(input = fs.readFileSync(0, 'utf8'), cwd = process.cwd()) {
     console.log(`rejected: ${checked.reject}`);
     return 1;
   }
+  // A git vault: pull first, so the number and the repeat check see the other machines' lessons.
+  const vault = currentVault();
+  if (vault?.mode === 'git') sync(vault.dir, 'vault');
   const db = openDb();
   try {
     const stored = store(db, checked.lesson);

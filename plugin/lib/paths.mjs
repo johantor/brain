@@ -1,6 +1,5 @@
-// Where brain keeps its data, and where Claude Code keeps its transcripts. A fixed
-// directory, not CLAUDE_PLUGIN_DATA: a report run from a terminal must find the
-// same database the hooks write.
+// Where brain keeps its data, and the shared file helpers. A fixed directory, not
+// CLAUDE_PLUGIN_DATA: a command run from a terminal must find the same files the hooks write.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -29,10 +28,18 @@ export function brainDir() {
   return process.env.CLAUDE_BRAIN_DIR || path.join(os.homedir(), '.claude', 'brain');
 }
 
-export function configDir() {
-  return process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+// The project a session belongs to: the nearest folder with a `.git`, else the folder.
+export function projectRoot(dir) {
+  let d = path.resolve(dir);
+  for (;;) {
+    if (fs.existsSync(path.join(d, '.git'))) return d;
+    const parent = path.dirname(d);
+    if (parent === d) return path.resolve(dir);
+    d = parent;
+  }
 }
 
-export function projectsDir() {
-  return path.join(configDir(), 'projects');
+// How a lesson names its project: the folder, never the path, so no local path reaches a vault.
+export function projectName(dir) {
+  return path.basename(projectRoot(dir));
 }

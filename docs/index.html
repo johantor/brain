@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>brain — a second brain for Claude Code</title>
-<meta name="description" content="brain is a Claude Code plugin: it learns from your corrections in every session, keeps what it learns in a Markdown vault you read in Obsidian, turns your sources into a wiki, and runs researchers that rank what is worth sharing.">
+<meta name="description" content="brain is a Claude Code plugin: a Markdown vault you read in Obsidian, a wiki Claude writes from your sources, researchers that rank what is worth sharing, and the rules you state kept for every later session.">
 <link rel="canonical" href="https://johantor.github.io/brain/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="brain — a second brain for Claude Code">
@@ -34,18 +34,18 @@
   <div class="wrap">
     <div class="eyebrow">Claude Code plugin · a second brain</div>
     <h1>Everything you learn, <em>kept.</em></h1>
-    <p class="lede">brain learns from your corrections in every coding session, keeps it in a
-      <strong>vault of Markdown you read in Obsidian</strong>, turns what you clip and read into a
-      wiki, and runs <strong>researchers that follow your topics</strong> and rank what is worth a
-      talk, a post or a note to your colleagues.</p>
+    <p class="lede">brain keeps a <strong>vault of Markdown you read in Obsidian</strong>: it turns
+      what you clip and read into a wiki, runs <strong>researchers that follow your topics</strong>
+      and rank what is worth a talk, a post or a note to your colleagues, and keeps the rules you
+      give Claude in one session for every session after.</p>
 
     <div class="install" id="install">
 <pre id="cmd"><span class="p">$ </span>claude plugin marketplace add johantor/plugins
 <span class="p">$ </span>claude plugin install brain@johantor</pre>
       <button class="copy" id="copy" type="button">Copy commands</button>
     </div>
-    <p class="hint">Then, in Claude Code: <code>/brain:init ~/notes/vault local</code>. It learns from
-      the first session; <code>/brain:learn off</code> stops it.</p>
+    <p class="hint">Then, in Claude Code: <code>/brain:init ~/notes/vault local</code>.
+      <code>/brain:learn off</code> stops the lessons.</p>
 
     <div class="cta">
       <a class="btn primary" href="#parts">See how it fits</a>
@@ -63,8 +63,9 @@
         vault stays.</p>
     </div>
     <ol class="steps">
-      <li><b>brain is the process</b><span>It runs inside Claude Code: hooks that learn from your
-        sessions, and commands that ingest, answer, lint and research.</span></li>
+      <li><b>brain is the process</b><span>It runs inside Claude Code: commands that ingest,
+        answer, lint and research, and three small hooks that keep your rules and guard the
+        vault.</span></li>
       <li><b>The vault is the memory</b><span>Markdown in the shape of Karpathy's LLM wiki: sources
         kept as saved, a wiki Claude writes from them, your lessons, topics and backlog.</span></li>
       <li><b>Obsidian is the window</b><span>Browse, link and read it in Obsidian, or any editor.
@@ -137,18 +138,19 @@ research/topics.md   <span class="c">what your researchers follow</span>
     <div class="sec-head">
       <div class="kicker">Lessons</div>
       <h2>Make the same mistake <em>once.</em></h2>
-      <p>Code decides when to reflect and what to keep. Claude only drafts, from your own words.</p>
+      <p>Say a rule once, in any coding session, and every later session knows it. A plain
+        "no, not that file" teaches nothing that lasts, and stores nothing.</p>
     </div>
     <ol class="steps">
-      <li><b>Record the friction</b><span>Failing calls, denied permissions, interrupts and
-        corrections such as "no, …" go to a local SQLite file, scrubbed. Ask the
-        <code>brain</code> skill what keeps failing.</span></li>
-      <li><b>Reflect at a clean stop</b><span>After friction, Claude drafts at most two lessons
-        from what you said. brain rejects scripts, URLs, paths and commands with
+      <li><b>You state a rule</b><span>"Always use pnpm", "in this repo we keep components in
+        src/ui", "from now on, tests first". brain notices the words; it never stores your
+        prompt.</span></li>
+      <li><b>Claude keeps it</b><span>Once your request is done, Claude writes the rule as one
+        lesson from your own words. brain rejects scripts, URLs, paths and commands with
         arguments.</span></li>
-      <li><b>Load into later sessions</b><span>Lessons load at session start, this project's
-        first. Claude cites one, such as (L12), when it changes what Claude does.
-        <code>/brain:lessons</code> keeps, pins or forgets each.</span></li>
+      <li><b>Every session knows it</b><span>Lessons load at session start, this project's first,
+        on every machine that syncs the vault. <code>/brain:lessons</code> keeps, pins or
+        forgets each.</span></li>
     </ol>
   </div>
 </section>
@@ -167,7 +169,6 @@ research/topics.md   <span class="c">what your researchers follow</span>
           <li><code>/brain:ingest</code>Sources into the wiki</li>
           <li><code>/brain:ask</code>Answer from the wiki</li>
           <li><code>/brain:lint</code>Health check</li>
-          <li><code>/brain:sync</code>Sync a git vault</li>
         </ul>
       </div>
       <div>
@@ -184,14 +185,13 @@ research/topics.md   <span class="c">what your researchers follow</span>
           <li><code>/brain:lessons</code>Keep, pin or forget</li>
           <li><code>/brain:forget L12</code>Stop one for good</li>
           <li><code>/brain:undo</code>Reverse the last change</li>
-          <li><code>/brain:learn off</code>Stop learning</li>
         </ul>
       </div>
       <div>
-        <h3>Records</h3>
+        <h3>Settings</h3>
         <ul>
-          <li><code>/brain:report</code>Sessions, failures, tokens</li>
-          <li><code>/brain:promote</code>Plugins a lesson may reach</li>
+          <li><code>/brain:learn off</code>Stop learning and loading</li>
+          <li><code>/brain:sync</code>Sync a git vault now</li>
         </ul>
       </div>
     </div>
@@ -202,13 +202,13 @@ research/topics.md   <span class="c">what your researchers follow</span>
   <div class="wrap">
     <div class="sec-head">
       <div class="kicker">Privacy</div>
-      <h2>Your records stay yours.</h2>
-      <p>Prompts can hold client code and secrets. brain keeps the records on your machine and
-        never puts them in the vault. Data leaves only where you set it to.</p>
+      <h2>Your prompts stay yours.</h2>
+      <p>Prompts can hold client code and secrets. brain never stores them, and data leaves your
+        machine only where you set it to.</p>
     </div>
     <ul class="checks">
-      <li><b>Signals, not output.</b> Tool output is never stored, so a fetched page cannot plant a lesson.</li>
-      <li><b>Scrubbed first.</b> Secrets, URLs, paths, hosts and project names become placeholders.</li>
+      <li><b>No prompts, no tool output.</b> brain keeps which session ran in which folder, and nothing else of it.</li>
+      <li><b>Scrubbed lessons.</b> Secrets, URLs, paths, hosts and project names become placeholders, checked again when a lesson loads.</li>
       <li><b>Your remote, your choice.</b> A git vault goes to the repository you chose, with no local paths; a local one goes nowhere.</li>
       <li><b>No employer material.</b> The vault's rules ask before anything that looks internal.</li>
     </ul>

@@ -5,12 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readConfig, write } from './config.mjs';
-import { parse, renderIndex, projectLabel } from './lessons.mjs';
+import { openDb } from './db.mjs';
+import { keyOf, lessonFile, maxId, parse, readLessons, writeIndex } from './lessons.mjs';
 import { brainDir, isMain, writeAtomic } from './paths.mjs';
 import { MARKER, MODES, currentVault, lessonsDir } from './vault.mjs';
 
 const TEMPLATE = fileURLToPath(new URL('../vault-template/', import.meta.url));
-const LESSON = /^L\d+\.md$/;
+const within = (child, parent) => child === parent || child.startsWith(parent + path.sep);
 
 // Copies the template's files that the vault lacks; returns how many it added.
 function scaffold(from, to) {
@@ -29,34 +30,29 @@ function scaffold(from, to) {
   return added;
 }
 
-// Copies lesson files the vault lacks, then relabels every project in a git vault and
-// rewrites the index from the files. A number the vault already holds is left alone.
-function moveLessons(from, to, vault) {
-  fs.mkdirSync(to, { recursive: true });
-  let moved = 0;
-  const kept = [];
-  if (from !== to && fs.existsSync(from)) {
-    for (const name of fs.readdirSync(from).filter((n) => LESSON.test(n))) {
-      if (fs.existsSync(path.join(to, name))) kept.push(name.slice(0, -3));
-      else {
-        fs.copyFileSync(path.join(from, name), path.join(to, name));
-        moved += 1;
-      }
+// Copies each lesson the vault lacks, from every folder brain may have written lessons to. A
+// lesson the vault already holds (same key) is skipped; one whose number another lesson took
+// gets the next free number. Returns the count and the renumbered ones, as "L3 as L9".
+function copyLessons(sources, to) {
+  fs.mkdirSync(to, { recursive: true, mode: 0o700 });
+  let copied = 0;
+  const renumbered = [];
+  for (const from of sources) {
+    if (from === to || !fs.existsSync(from)) continue;
+    for (const l of readLessons(from)) {
+      const held = readLessons(to);
+      if (held.some((h) => keyOf(h) === keyOf(l))) continue;
+      const id = held.some((h) => h.id === l.id) ? maxId(to) + 1 : l.id;
+      if (id !== l.id) renumbered.push(`L${l.id} as L${id}`);
+      const { front } = parse(fs.readFileSync(lessonFile(l.id, from), 'utf8'));
+      const next = { ...front, title: `L${id}`, ...(front.project && { project: path.basename(front.project) }) };
+      const lines = Object.entries(next).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
+      writeAtomic(lessonFile(id, to), `---\n${lines.join('\n')}\n---\n\nDrafted by brain from ${(next.sources ?? []).length} session(s); see \`sources\`.\n`);
+      copied += 1;
     }
   }
-  const all = [];
-  for (const name of fs.readdirSync(to).filter((n) => LESSON.test(n))) {
-    const file = path.join(to, name);
-    const text = fs.readFileSync(file, 'utf8');
-    const { front } = parse(text);
-    if (front.project && projectLabel(front.project, vault) !== front.project) {
-      writeAtomic(file, text.replace(`project: ${JSON.stringify(front.project)}`, `project: ${JSON.stringify(projectLabel(front.project, vault))}`));
-    }
-    all.push({ id: Number(name.slice(1, -3)), description: front.description });
-  }
-  all.sort((a, b) => a.id - b.id);
-  writeAtomic(path.join(to, 'index.md'), renderIndex(all));
-  return { moved, kept };
+  writeIndex(to);
+  return { copied, renumbered };
 }
 
 const USAGE = 'usage: init.mjs [<folder> local|git]';
@@ -74,8 +70,9 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   const dir = path.resolve(cwd, argv[0]);
   const mode = argv[1];
   const own = path.resolve(brainDir());
-  if (dir === own || dir.startsWith(own + path.sep)) {
-    console.error(`brain: ${dir} is inside brain's records folder: pick a folder outside it`);
+  // Either way round, the records would end up in the vault, and a git vault pushes them.
+  if (within(dir, own) || within(own, dir)) {
+    console.error(`brain: ${dir} and brain's records folder ${own} hold one another: pick a vault folder apart from it`);
     return 1;
   }
   if (fs.existsSync(dir) && !fs.statSync(dir).isDirectory()) {
@@ -86,16 +83,23 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
     console.error(`brain: ${dir} is not a git repository: clone your vault's repository there or run git init, then run this again`);
     return 1;
   }
-  const from = lessonsDir();
+  const sources = [...new Set([lessonsDir(), lessonsDir(null)])];
   fs.mkdirSync(path.join(dir, '.brain'), { recursive: true });
   const added = scaffold(TEMPLATE, dir);
-  writeAtomic(path.join(dir, MARKER), `${JSON.stringify({ mode }, null, 2)}\n`);
   const vault = { dir, mode };
-  const { moved, kept } = moveLessons(from, lessonsDir(vault), vault);
+  const { copied, renumbered } = copyLessons(sources, lessonsDir(vault));
+  writeAtomic(path.join(dir, MARKER), `${JSON.stringify({ mode }, null, 2)}\n`);
   write({ ...readConfig(), vault: dir });
-  console.log(`brain: the vault is ${dir} (${mode}); ${added} file(s) added, ${moved} lesson(s) copied in`);
-  if (kept.length) console.log(`brain: the vault already held ${kept.join(', ')}; those files were kept as they are`);
-  if (moved && from !== lessonsDir(vault)) console.log(`brain: ${from} stays as a backup; brain no longer writes there`);
+  // Undo history holds lesson numbers from before the move; a renumbered one would undo the wrong lesson.
+  const db = openDb();
+  try {
+    db.prepare('UPDATE changes SET undone = 1').run();
+  } finally {
+    db.close();
+  }
+  console.log(`brain: the vault is ${dir} (${mode}); ${added} file(s) added, ${copied} lesson(s) copied in`);
+  if (renumbered.length) console.log(`brain: the vault already used some numbers, so ${renumbered.join(', ')}`);
+  if (copied) console.log(`brain: the old lesson files stay as a backup; brain now writes lessons in the vault`);
   return 0;
 }
 

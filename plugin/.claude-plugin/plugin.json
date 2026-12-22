@@ -2,7 +2,7 @@
   "name": "brain",
   "version": "1.0.0",
   "license": "Apache-2.0",
-  "description": "A second brain for Claude Code. It learns lessons from your corrections in every session and loads them into the next, keeps them in a Markdown vault you read in Obsidian (local, or a git repository it syncs), turns your sources into a wiki with /brain:ingest, /brain:ask and /brain:lint, and runs researchers that follow your topics and rank a backlog of ideas worth sharing. Session records stay local and scrubbed.",
+  "description": "A second brain for Claude Code: a Markdown vault you read in Obsidian (local, or a git repository it syncs). It turns your sources into a wiki with /brain:ingest, /brain:ask and /brain:lint, runs researchers that follow your topics and rank a backlog of ideas worth sharing, and keeps the rules you state in a session (\"always…\", \"from now on…\") as lessons loaded into every later one. It never stores your prompts.",
   "author": {
     "name": "johantor"
   },

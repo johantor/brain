@@ -48,7 +48,9 @@ export function due(vault, now = Date.now()) {
   return topics(read('research/topics.md')).map((t) => {
     const days = EVERY[(t.fields.every ?? 'week').toLowerCase()] ?? EVERY.week;
     const last = runs.get(t.name) ?? null;
-    return { ...t, days, last, due: !last || now - Date.parse(`${last}T00:00:00Z`) >= days * DAY - DAY / 2 };
+    // By calendar date (UTC), as the log writes it: a daily topic run this morning is not due this afternoon.
+    const today = Date.parse(new Date(now).toISOString().slice(0, 10));
+    return { ...t, days, last, due: !last || (today - Date.parse(last)) / DAY >= days };
   });
 }
 

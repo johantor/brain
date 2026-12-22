@@ -76,5 +76,6 @@ The hooks are a floor, not a sandbox: a shell command can still write anywhere.
 
 ## What stays out of the vault
 
-Your session records, the SQLite file behind `/brain:report` and the `brain` skill, stay in
-`~/.claude/brain/`. They hold your prompts, scrubbed, and never go into the vault.
+brain's own small database, `~/.claude/brain/brain.db`, stays on your machine and never goes
+into the vault. It holds which sessions ran in which folder, and this machine's undo history;
+never a prompt.

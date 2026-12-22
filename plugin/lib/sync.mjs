@@ -7,8 +7,8 @@ import path from 'node:path';
 import { isMain } from './paths.mjs';
 import { currentVault, findVault, vaultMode } from './vault.mjs';
 
-// Bounded, and never waiting for a password: a hook must end.
-const TIMEOUT_MS = 30_000;
+// Bounded, and never waiting for a password: a lesson command runs it inside Claude's Bash call.
+const TIMEOUT_MS = 15_000;
 
 function git(dir, ...args) {
   const r = spawnSync('git', ['-C', dir, ...args], {
@@ -19,14 +19,18 @@ function git(dir, ...args) {
   return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() };
 }
 
+function midway(dir) {
+  return ['rebase-merge', 'rebase-apply', 'MERGE_HEAD'].some((state) => {
+    const p = git(dir, 'rev-parse', '--git-path', state);
+    return p.ok && fs.existsSync(path.resolve(dir, p.out));
+  });
+}
+
 // One line that says what happened, and whether it worked.
 export function sync(dir, what = 'vault') {
   if (vaultMode(dir) !== 'git') return { ok: true, line: 'brain: a local vault; nothing to sync' };
-  // A rebase or merge left halfway (a killed hook, a conflict) is the user's to finish.
-  for (const state of ['rebase-merge', 'rebase-apply', 'MERGE_HEAD']) {
-    const p = git(dir, 'rev-parse', '--git-path', state);
-    if (p.ok && fs.existsSync(path.resolve(dir, p.out))) return { ok: false, line: 'brain: the vault has a rebase or merge in progress; finish it with git, then run /brain:sync' };
-  }
+  // A rebase or merge left halfway (a killed command, a conflict) is the user's to finish.
+  if (midway(dir)) return { ok: false, line: 'brain: the vault has a rebase or merge in progress; finish it with git, then run /brain:sync' };
   if (!git(dir, 'add', '-A').ok) return { ok: false, line: 'brain: git add failed in the vault' };
   const staged = !git(dir, 'diff', '--cached', '--quiet').ok;
   if (staged) {
@@ -43,8 +47,12 @@ export function sync(dir, what = 'vault') {
   }
   const pull = git(dir, 'pull', '--rebase', '-q');
   if (!pull.ok) {
-    git(dir, 'rebase', '--abort');
-    return { ok: false, line: 'brain: the pull hit a conflict; resolve it in the vault with git, then run /brain:sync' };
+    // Only a rebase that started and stopped is a conflict; anything else is the network or the remote.
+    if (midway(dir)) {
+      git(dir, 'rebase', '--abort');
+      return { ok: false, line: 'brain: the pull hit a conflict; your commit is kept. Resolve it in the vault with git, then run /brain:sync' };
+    }
+    return { ok: false, line: `brain: the pull failed: ${pull.out.split('\n')[0] || 'no answer in time'}` };
   }
   const push = git(dir, 'push', '-q');
   if (!push.ok) return { ok: false, line: `brain: the push failed: ${push.out.split('\n')[0]}` };
