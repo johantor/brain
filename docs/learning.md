@@ -1,22 +1,24 @@
 # How brain learns
 
 Learning is on from install. The first session says so once; `/brain:learn off` stops it, and
-`/brain:learn on` turns it back on. Off stops reflection and loading; the records continue.
+`/brain:learn on` turns it back on. Off stops both the asking and the loading.
 
-## Reflection
+## When it learns
 
-brain watches for friction that you caused: a denied permission, a prompt that pushes back
-("no, …", "wrong", "undo"), or any prompt after you pressed Esc to stop a turn. At the first turn after it that ends clean, the Stop hook asks Claude
-to reflect. The `reflect` skill then does one of two things:
+brain learns from rules you state for later, not from pushback. When your message says
+"always", "never", "from now on", "in this repo we", "remember that" or the like, the prompt hook
+adds one line for Claude: consider a lesson once the request is done. The `reflect` skill then
+decides:
 
-- If a lesson already loaded covers the mistake, it records a **repeat** of that lesson.
-- Otherwise it drafts at most two lessons from your own words, never from tool output, and hands
-  them to `brain propose`, which scrubs them, checks them and stores them.
+- **Most of the time, nothing.** "No, not that file" or "stop, that's wrong" is pushback about
+  this task. It teaches nothing that lasts, and brain stores nothing.
+- **A lasting rule becomes a lesson.** Claude writes it as one statement from your own words,
+  never from tool output or a web page, and hands it to `brain propose`, which scrubs it, checks
+  it and stores it as a draft.
 
-A failed call alone starts no reflection: with none of your words to learn from, it would only
-spend tokens. A reflection costs tokens in the session that runs it, at most 3 per session;
-`/brain:report` shows the average cost. A session that ended with friction and no reflection is
-queued, and a later clean session of the same project reflects on it.
+At most 3 asks per session. The prompt's text is never stored: brain keeps only which session
+ran in which folder, so a lesson can name its project. Claude says one line when it stores a
+lesson, and nothing when it does not.
 
 ## Loading
 
@@ -25,45 +27,22 @@ the global ones, pinned first, then newest first, up to about 1,000 tokens. They
 your `CLAUDE.md` and your messages win. Claude cites a lesson's ID, such as (L12), when one
 changes what it does.
 
-`~/.claude/brain/learned.md` lists the global lessons; the `brain` skill lists all of them. A
-session starts with one line that lists what changed since the last one, and every change is also
-in `~/.claude/brain/changes.log`.
+Each lesson is a file, `L12.md`: in the vault's `wiki/lessons/` once you make one
+([vault.md](vault.md)), else in `~/.claude/brain/lessons/`. A git vault carries them to every
+machine that syncs it. A lesson file loads only if it passes brain's checks again, so a file that
+arrived from somewhere else cannot carry a secret, a URL or a path into your sessions, nor a
+script or a command into every project.
+
+A session starts with one line that lists what changed since the last one: your own changes, and
+lessons new to this machine, such as ones another machine pushed. Every change you make is also
+in `~/.claude/brain/changes.log`, and `~/.claude/brain/learned.md` lists the global lessons.
 
 ## Reviewing lessons
 
-`/brain:lessons` lists each live lesson with two signals:
+`/brain:lessons` lists each live lesson, and asks you about each one:
 
-- **Cited**: how often a session or a subagent cited it, read from the transcripts, including the
-  subagents' you never see. Subagent citations are split by agent, such as `crew:frontend 2`.
-- **Repeated**: how often a reflection found its mistake again despite it.
+- **Keep** leaves it as it is.
+- **Pin** keeps it for good and loads it first.
+- **Forget** stops it: it no longer loads, and brain never learns it again.
 
-It suggests Pin for a lesson cited twice and never repeated, and Forget for one repeated as often
-as it is cited, then asks you about each one. Pin keeps a lesson and loads it first. Forget stops
-it for good: brain never learns it again. `/brain:undo` reverses the latest change.
-
-It suggests Promote for a pinned global lesson that one plugin's agents, such as `crew:*`, cite
-more than all others together, in two or more projects: the cause is in the plugin, not in your
-project. Promote drafts an issue with the lesson, the citing agents and the counts, and no project
-name, path or session text; a draft whose lesson names a citing project is refused. Only a plugin on
-brain's `promote` list gets Promote: by default `board@johantor`, `crew@johantor` and
-`personas@johantor`, matched by name and marketplace. `/brain:promote` lists it and changes it. The target
-repository is the `repository` in the installed plugin's own manifest. brain sends nothing: you
-see the whole draft, then pick Send (one `gh issue create`), Copy or Skip. A sent lesson is not
-suggested again; forget it once the plugin ships the fix.
-
-brain retires a lesson on its own only when it is a project lesson whose project has had no
-session for 90 days. A pinned lesson is never retired.
-
-## brain skills
-
-When three lessons name the same tool, brain asks Claude at a clean stop to merge them into one
-skill, at most once a week per tool. The draft waits 3 days, then goes live as
-`~/.claude/skills/brain-<name>/`, unless you forget one of its lessons first. `/brain:forget S<n>`
-stops it at any time. A brain skill nobody calls for 30 days is removed. There are at most 5, and
-brain never changes a skill it did not write.
-
-## Your global CLAUDE.md
-
-Ask "what should go in my global CLAUDE.md?" and brain lists the auto-memory entries that Claude
-Code keeps in two or more of your projects. It suggests them; it never edits `CLAUDE.md` or auto
-memory.
+`/brain:forget L12` forgets one directly, and `/brain:undo` reverses this machine's latest change.

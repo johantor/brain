@@ -5,6 +5,39 @@ All notable changes to the `brain` plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-22
+
+brain becomes a second brain: a vault of Markdown, readable in Obsidian, holds your lessons, your
+sources and a wiki Claude writes from them, and researchers fill it on a schedule. It also gets
+lean: one prompt hook instead of eight, and no session records (#38).
+
+### Added
+
+- `/brain:init <folder> local|git` makes a folder brain's vault, in the shape of Karpathy's LLM
+  wiki, and copies your lessons into it.
+- `/brain:ingest`, `/brain:ask` and `/brain:lint` turn sources into wiki pages, answer from them,
+  and check the wiki's health.
+- A `git` vault syncs after each vault command and each lesson brain writes; `/brain:sync` syncs
+  it now.
+- `/brain:research` follows topics on the web and ranks `backlog.md`; `/brain:researchers` sets
+  them up as a scheduled cloud task.
+- A hook refuses an edit to a saved source under `raw/` or to a lesson, and in a cloud session to
+  the vault's rules.
+
+### Changed
+
+- brain asks Claude to consider a lesson only when you state a rule for later ("always", "from
+  now on", "in this repo we"); plain pushback stores nothing. Prompts are no longer stored.
+- The lesson files are the only store, in the vault's `wiki/lessons/` once you make one; a lesson
+  names its project by folder, never by path, and must pass brain's checks again to load.
+- `/brain:lessons` offers keep, pin or forget, without citation and repeat counts.
+
+### Removed
+
+- The session records and everything built on them: `/brain:report`, the `brain` skill,
+  `/brain:promote`, brain skills and `/brain:forget S<n>`, idle retirement, the transcript scan,
+  and the hooks on tool calls, permissions, stops and session ends.
+
 ## [0.18.1] - 2026-11-27
 
 ### Changed

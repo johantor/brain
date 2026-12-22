@@ -14,9 +14,10 @@ skill adds only what a session with a shell can do.
    the changelog base (`main` when there is no PR). Name any you cannot run (a missing
    `shellcheck`, or a Node older than 22.13). A red check is Blocking.
 3. **Reproduce every finding.** A hook finding: unset `CLAUDE_CODE_REMOTE`, pipe the payload into
-   `plugin/hooks/capture.sh` with `CLAUDE_BRAIN_DIR` set to a temp dir, and query the rows it
-   wrote. A scan finding: write the transcript lines under a temp `CLAUDE_CONFIG_DIR/projects/`
-   and call `scan()` in a `node -e` script. No wrong result, no Blocking finding.
+   the hook in `plugin/hooks/` with `CLAUDE_BRAIN_DIR` set to a temp dir, and read its output and
+   the rows or files it wrote. A vault finding: `node plugin/lib/init.mjs <temp dir> local|git`,
+   then run the module on it; a `git` case uses a temp bare remote. No wrong result, no Blocking
+   finding.
 4. **Check new tests pin something**: run the changed suite against the base version of every
    changed file. A new case that still passes is a Warning.
 5. **Report** in the rubric's format, most severe first. Post to GitHub only when asked.

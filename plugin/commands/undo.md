@@ -1,5 +1,5 @@
 ---
-description: "Reverse brain's latest change to a lesson: a proposal, a forget, a pin or an archive."
+description: "Reverse brain's latest change to a lesson: a proposal, a forget or a pin, made on this machine."
 ---
 
 Run this one command with the Bash tool:

@@ -1,32 +1,32 @@
 name: Bug report
-description: A signal is missing or wrong in the records, the report is wrong, or the hook does the wrong thing.
+description: A lesson, a vault command, a researcher or a hook does the wrong thing.
 title: "fix: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Raw text, a secret or tool output in `brain.db`, or a file another user can read, is a
-        security bug. Report it privately as SECURITY.md describes, not here.
+        A prompt's text in `brain.db`, a local path or a record in a vault, or a file another user
+        can read, is a security bug. Report it privately as SECURITY.md describes, not here.
   - type: textarea
     id: what-happened
     attributes:
       label: What happened
-      description: What brain recorded or reported, and what you expected instead.
+      description: What brain did, and what you expected instead.
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
       label: How to reproduce
-      description: What you did in the session (a prompt, a failing command, a denied permission, Esc).
+      description: What you did (a prompt, a command, the vault's mode), and what brain printed.
     validations:
       required: true
   - type: textarea
     id: output
     attributes:
-      label: Report or errors
-      description: The `/brain:report` output, and any lines from `~/.claude/brain/errors.log`. Remove anything private.
+      label: Errors
+      description: Any lines from `~/.claude/brain/errors.log`. Remove anything private.
       render: text
   - type: input
     id: brain-version

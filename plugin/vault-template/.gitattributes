@@ -1,0 +1,3 @@
+# Keep Markdown with LF line ends on every machine, Windows included.
+*.md text eol=lf
+*.json text eol=lf
