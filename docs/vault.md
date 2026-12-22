@@ -19,7 +19,7 @@ change, a wiki Claude writes from them, and one file of rules.
 - **`local`** keeps the vault as files on this machine. Use a sync service of your choice, or
   none.
 - **`git`** keeps the vault in a git repository and syncs it: brain commits every change, pulls
-  with rebase and pushes, at each session start and after each vault command. Clone your
+  with rebase and pushes, after each vault command and each lesson it writes. Clone your
   repository (a private one) into the folder first. Scheduled researchers need this mode, since
   they run in the cloud on the repository.
 

@@ -1,11 +1,11 @@
 // `node sync.mjs [<what>]`: in a git vault (#38), commits every change in the vault, pulls with
-// rebase, and pushes when the branch has an upstream. The async SessionStart runs it, and so does
-// each vault command once it has written. It never forces: a conflict stops it, for the user.
+// rebase, and pushes when the branch has an upstream. Each vault command runs it once it has
+// written, and so does a lesson command. It never forces: a conflict stops it, for the user.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isMain } from './paths.mjs';
-import { findVault, vaultMode } from './vault.mjs';
+import { currentVault, findVault, vaultMode } from './vault.mjs';
 
 // Bounded, and never waiting for a password: a hook must end.
 const TIMEOUT_MS = 30_000;
@@ -49,6 +49,15 @@ export function sync(dir, what = 'vault') {
   const push = git(dir, 'push', '-q');
   if (!push.ok) return { ok: false, line: `brain: the push failed: ${push.out.split('\n')[0]}` };
   return { ok: true, line: staged ? 'brain: committed, pulled and pushed' : 'brain: pulled and pushed; nothing new to commit' };
+}
+
+// After a lesson write from a command (propose, forget, pin, undo): syncs a git vault, and says
+// only when that failed. Never from a hook: the hooks spawn no git (rubric, "No fork per event").
+export function syncLessons(what) {
+  const vault = currentVault();
+  if (vault?.mode !== 'git') return;
+  const r = sync(vault.dir, what);
+  if (!r.ok) console.error(r.line);
 }
 
 export function main(argv = process.argv.slice(2), cwd = process.cwd()) {

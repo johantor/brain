@@ -68,8 +68,8 @@ and the task's prompt:
    `every` decides whether it runs.
 2. Paste the prompt `/brain:researchers` gives you. It relies only on the vault's own
    `CLAUDE.md`, so it works whether or not brain is enabled in cloud sessions.
-3. Let the task push to the default branch, or merge the branch it opens. Your next session start
-   pulls the results.
+3. Let the task push to the default branch, or merge the branch it opens. Your next vault
+   command, or `/brain:sync`, pulls the results.
 
 To have brain's hooks in the task too, add brain to your claude.ai account at
 <https://claude.ai/customize/plugins>.

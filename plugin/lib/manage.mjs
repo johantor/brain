@@ -9,6 +9,7 @@ import { DAY, openDb, tx } from './db.mjs';
 import { recordChange, updateLessonFile } from './lessons.mjs';
 import { brainDir, isMain, writeAtomic } from './paths.mjs';
 import { MIN_PROJECTS, issue, pluginCites, repository } from './promote.mjs';
+import { syncLessons } from './sync.mjs';
 
 const lessonRow = (db, id) => db.prepare('SELECT id, status FROM lessons WHERE id = ?').get(id);
 const human = (now) => [{ by: 'human:local', at: new Date(now).toISOString() }];
@@ -183,6 +184,7 @@ export function main(argv = process.argv.slice(2)) {
     const out = tx(db, run);
     if (!['repeat', 'promoted'].includes(action)) writeLearned(db);
     for (const line of out) console.log(`brain: ${line}`);
+    if (['forget', 'pin', 'undo'].includes(action)) syncLessons(`lessons: ${action}`);
     return 0;
   } finally {
     db.close();

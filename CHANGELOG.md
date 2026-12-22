@@ -16,8 +16,8 @@ sources and a wiki Claude writes from them, and researchers fill it on a schedul
   wiki, and copies your lessons into it.
 - `/brain:ingest`, `/brain:ask` and `/brain:lint` turn sources into wiki pages, answer from them,
   and check the wiki's health.
-- A `git` vault syncs itself at each session start and after each vault command; `/brain:sync`
-  syncs it now.
+- A `git` vault syncs after each vault command and each lesson brain writes; `/brain:sync` syncs
+  it now.
 - `/brain:research` follows topics on the web and ranks `backlog.md`; `/brain:researchers` sets
   them up as a scheduled cloud task.
 - A hook refuses an edit to a saved source under `raw/` or to a lesson.

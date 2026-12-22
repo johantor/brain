@@ -183,9 +183,9 @@ Paths in *Map* and *Gotchas* are relative to `plugin/`, the directory users inst
   `brain: <what>` when something is staged, pulls with rebase and pushes; with no upstream it
   pushes `-u origin HEAD` when `origin` exists, else only commits. Each git call is bounded
   (`TIMEOUT_MS`, 30 s) with `GIT_TERMINAL_PROMPT=0`. A failed pull aborts its rebase; a rebase or
-  merge already in progress stops it. It never forces. The async `SessionStart` capture runs it
-  (failures to `errors.log`), and so does each vault command after it writes. Not in cloud
-  sessions through the hook: a scheduled researcher runs it itself.
+  merge already in progress stops it. It never forces. Each vault command runs it after it
+  writes; `syncLessons()` runs it after `propose` and after `manage`'s forget, pin and undo,
+  printing only a failure. No hook runs it: the hooks spawn no git.
 - `hooks/guard.sh` and `lib/guard.mjs`: `PreToolUse` on `Edit|Write|MultiEdit|NotebookEdit`, in
   the foreground, in cloud sessions too. In a vault it denies, as JSON with exit 0, a change to a
   file that exists under `raw/` (a new one is fine) and any change under `wiki/lessons/`. Bash

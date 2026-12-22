@@ -10,7 +10,7 @@ import { openDb } from '../plugin/lib/db.mjs';
 import { refusal } from '../plugin/lib/guard.mjs';
 import { main as init } from '../plugin/lib/init.mjs';
 import { lessonFile, parse } from '../plugin/lib/lessons.mjs';
-import { check, store } from '../plugin/lib/propose.mjs';
+import { check, main as proposeMain, store } from '../plugin/lib/propose.mjs';
 import { lint } from '../plugin/lib/lint.mjs';
 import { due, topics } from '../plugin/lib/research.mjs';
 import { sync } from '../plugin/lib/sync.mjs';
@@ -213,4 +213,15 @@ test('research reads the topics and the log, and says which topics are due', (t)
   assert.deepEqual([byName.Agents.due, byName.Agents.last], [true, '2026-12-21'], 'a day has passed since the latest run');
   assert.deepEqual([byName.Odd.due, byName.Odd.days, byName.Odd.last], [true, 7, null], 'an unknown interval reads as a week');
   assert.equal(topics('## A\n- query: x\n- Every: Month\n')[0].fields.every, 'Month');
+});
+
+test('a lesson stored by brain propose is committed and pushed in a git vault', (t) => {
+  const { db, root } = setup(t);
+  const { remote, vault } = gitVault(root);
+  init([vault, 'git']);
+  sync(vault, 'vault');
+  record(db, { session_id: 's3', cwd: '/w/shop', hook_event_name: 'SessionStart' }, NOW);
+  const input = JSON.stringify({ kind: 'method-error', sessions: ['s3'], description: 'Read the build log before you change the shop build script.' });
+  assert.equal(proposeMain(input, '/w/shop'), 0);
+  assert.equal(log(remote)[0], 'brain: lesson L2');
 });

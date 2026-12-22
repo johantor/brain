@@ -1,5 +1,5 @@
 ---
-description: "Sync a git vault now: commit every change in it, pull with rebase, and push. brain also does this at each session start and after each vault command."
+description: "Sync a git vault now: commit every change in it, pull with rebase, and push. brain also does this after each vault command and each lesson it writes."
 ---
 
 Run this one command with the Bash tool:

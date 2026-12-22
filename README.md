@@ -58,7 +58,7 @@ records continue. Details: [docs/learning.md](docs/learning.md) and
 | `/brain:ingest [files]` | Turns new sources in `raw/` into wiki pages, the index and the log. |
 | `/brain:ask <question>` | Answers from the wiki, with links. Add "keep" to save the answer. |
 | `/brain:lint` | Finds broken links, orphans, missing sources, contradictions and stale claims. |
-| `/brain:sync` | Syncs a `git` vault now; brain also does it at each session start. |
+| `/brain:sync` | Syncs a `git` vault now; brain also does it after each vault command and lesson. |
 
 Details: [docs/vault.md](docs/vault.md).
 
@@ -133,8 +133,9 @@ researchers search the web through Claude Code. Details: [SECURITY.md](SECURITY.
   skill that does not trigger; it retires it after 30 days.
 - The vault's hooks are a floor, not a sandbox: they stop an edit to a source or a lesson through
   Claude's file tools, not a shell command that writes there.
-- A `git` vault commits everything in it, your own notes included, at each session start. Two
-  machines that edit the same page between syncs meet a conflict, which brain leaves to you.
+- A `git` vault commits everything in it, your own notes included, at each sync. The hooks run no
+  git, so the vault syncs only after a vault command or a lesson, never on its own. Two machines
+  that edit the same page between syncs meet a conflict, which brain leaves to you.
 - Researchers follow the vault's rules, not code: a run can save a weak source or rank an idea
   oddly. Check the finds in `raw/research/` and the backlog's scores.
 - A scheduled cloud task cannot be created by brain. `/brain:researchers` gives the steps.

@@ -30,7 +30,7 @@ description: "Set up brain's researchers to run on a schedule, as a Claude Code 
      ```
 
    - Let the task push to the vault's default branch. If it opens a branch instead, merge it;
-     the next session start pulls it.
+     the next vault command, or `/brain:sync`, pulls it.
    - To have brain's raw/ guard in the task too, add brain to the claude.ai account at
      <https://claude.ai/customize/plugins>. The task works without it, from the vault's rules.
 

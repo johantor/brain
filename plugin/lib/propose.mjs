@@ -7,6 +7,7 @@ import { KINDS, maxFileId, recordChange, writeLesson } from './lessons.mjs';
 import { isMain } from './paths.mjs';
 import { projectRoot } from './ask.mjs';
 import { projectNames, scrub } from './scrub.mjs';
+import { syncLessons } from './sync.mjs';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
 
@@ -116,6 +117,7 @@ export function main(input = fs.readFileSync(0, 'utf8'), cwd = process.cwd()) {
       return 1;
     }
     console.log(`stored L${stored.id} (draft, ${checked.lesson.scope} ${checked.lesson.kind}): ${checked.lesson.description}`);
+    syncLessons(`lesson L${stored.id}`);
     return 0;
   } finally {
     db.close();
