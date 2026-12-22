@@ -32,13 +32,15 @@ export function lessonsDir(vault = currentVault()) {
   return vault ? path.join(vault.dir, 'wiki', 'lessons') : path.join(brainDir(), 'lessons');
 }
 
-// The vault that holds a path: the nearest folder above it with a marker.
+// The vault that holds a path: the outermost folder above it with a marker, so a marker written
+// inside a vault (wiki/.brain/vault.json) cannot make a new, unguarded vault of its subfolder.
 export function vaultRoot(file) {
   let dir = path.dirname(path.resolve(file));
+  let found = null;
   for (;;) {
-    if (vaultMode(dir)) return dir;
+    if (vaultMode(dir)) found = dir;
     const up = path.dirname(dir);
-    if (up === dir) return null;
+    if (up === dir) return found;
     dir = up;
   }
 }

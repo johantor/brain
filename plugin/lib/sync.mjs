@@ -26,11 +26,15 @@ function midway(dir) {
   });
 }
 
+// The line of git's output that says why, not the first one (often "To <remote>").
+const why = (out) => out.split('\n').find((l) => /rejected|error|fatal|denied|conflict/i.test(l)) ?? out.split('\n')[0] ?? '';
+
 // One line that says what happened, and whether it worked.
 export function sync(dir, what = 'vault') {
   if (vaultMode(dir) !== 'git') return { ok: true, line: 'brain: a local vault; nothing to sync' };
-  // A rebase or merge left halfway (a killed command, a conflict) is the user's to finish.
-  if (midway(dir)) return { ok: false, line: 'brain: the vault has a rebase or merge in progress; finish it with git, then run /brain:sync' };
+  // A rebase or merge left halfway (a killed command, a conflict) is the user's to finish, and so
+  // is any unmerged file, from a cherry-pick or a stash too: committing it would push the markers.
+  if (midway(dir) || git(dir, 'ls-files', '-u').out) return { ok: false, line: 'brain: the vault has a rebase, merge or conflict in progress; finish it with git, then run /brain:sync' };
   if (!git(dir, 'add', '-A').ok) return { ok: false, line: 'brain: git add failed in the vault' };
   const staged = !git(dir, 'diff', '--cached', '--quiet').ok;
   if (staged) {
@@ -38,12 +42,19 @@ export function sync(dir, what = 'vault') {
     if (!c.ok) return { ok: false, line: `brain: the commit failed: ${c.out.split('\n')[0]}` };
   }
   if (!git(dir, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}').ok) {
-    // A fresh clone of an empty repository: the first push sets the upstream.
-    if (git(dir, 'remote').out.split('\n').includes('origin')) {
-      const first = git(dir, 'push', '-q', '-u', 'origin', 'HEAD');
-      return first.ok ? { ok: true, line: 'brain: committed and pushed' } : { ok: false, line: `brain: the push failed: ${first.out.split('\n')[0]}` };
+    if (!git(dir, 'remote').out.split('\n').includes('origin')) {
+      return { ok: true, line: staged ? 'brain: committed; the vault has no remote, so nothing was pushed' : 'brain: nothing to commit' };
     }
-    return { ok: true, line: staged ? 'brain: committed; the vault has no remote, so nothing was pushed' : 'brain: nothing to commit' };
+    // No upstream yet. If origin already has this branch (another machine pushed first), track it
+    // and pull below; else this is an empty repository, and the first push sets the upstream.
+    const branch = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD').out;
+    git(dir, 'fetch', '-q', 'origin');
+    if (git(dir, 'rev-parse', '--verify', '-q', `refs/remotes/origin/${branch}`).ok) {
+      git(dir, 'branch', `--set-upstream-to=origin/${branch}`);
+    } else {
+      const first = git(dir, 'push', '-q', '-u', 'origin', 'HEAD');
+      return first.ok ? { ok: true, line: 'brain: committed and pushed' } : { ok: false, line: `brain: the push failed: ${why(first.out)}` };
+    }
   }
   const pull = git(dir, 'pull', '--rebase', '-q');
   if (!pull.ok) {
@@ -52,10 +63,10 @@ export function sync(dir, what = 'vault') {
       git(dir, 'rebase', '--abort');
       return { ok: false, line: 'brain: the pull hit a conflict; your commit is kept. Resolve it in the vault with git, then run /brain:sync' };
     }
-    return { ok: false, line: `brain: the pull failed: ${pull.out.split('\n')[0] || 'no answer in time'}` };
+    return { ok: false, line: `brain: the pull failed: ${why(pull.out) || 'no answer in time'}` };
   }
   const push = git(dir, 'push', '-q');
-  if (!push.ok) return { ok: false, line: `brain: the push failed: ${push.out.split('\n')[0]}` };
+  if (!push.ok) return { ok: false, line: `brain: the push failed: ${why(push.out)}` };
   return { ok: true, line: staged ? 'brain: committed, pulled and pushed' : 'brain: pulled and pushed; nothing new to commit' };
 }
 

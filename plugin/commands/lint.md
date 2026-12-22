@@ -5,7 +5,7 @@ description: "Check your vault's wiki: broken links, pages missing from the inde
 1. Run this with the Bash tool:
 
    ```bash
-   node "${CLAUDE_PLUGIN_ROOT}/lib/lint.mjs"
+   node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/lib/lint.mjs"
    ```
 
    If it fails, show its message and stop. Otherwise it prints four sections; the folder it
@@ -20,5 +20,5 @@ description: "Check your vault's wiki: broken links, pages missing from the inde
    with no `Conflict` callout, near-duplicate pages, and claims on fast-moving topics whose
    newest source is more than 6 months old. Report each with its page.
 
-5. Add the `log.md` entry, then run `node "${CLAUDE_PLUGIN_ROOT}/lib/sync.mjs" lint` with the
+5. Add the `log.md` entry, then run `node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/lib/sync.mjs" lint` with the
    Bash tool. End with a short report: fixed, to review, clean, and the sync line.

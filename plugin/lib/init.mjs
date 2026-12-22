@@ -6,8 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readConfig, write } from './config.mjs';
 import { openDb } from './db.mjs';
-import { keyOf, lessonFile, maxId, parse, readLessons, writeIndex } from './lessons.mjs';
+import { keyOf, lessonFile, maxId, parse, readLessons, updateLesson, writeIndex, writeNew } from './lessons.mjs';
 import { brainDir, isMain, writeAtomic } from './paths.mjs';
+import { sync } from './sync.mjs';
 import { MARKER, MODES, currentVault, lessonsDir } from './vault.mjs';
 
 const TEMPLATE = fileURLToPath(new URL('../vault-template/', import.meta.url));
@@ -30,9 +31,13 @@ function scaffold(from, to) {
   return added;
 }
 
+// A forget or a pin made on this machine wins over a draft the vault holds of the same lesson.
+const RANK = { draft: 0, stable: 1, deprecated: 2 };
+
 // Copies each lesson the vault lacks, from every folder brain may have written lessons to. A
-// lesson the vault already holds (same key) is skipped; one whose number another lesson took
-// gets the next free number. Returns the count and the renumbered ones, as "L3 as L9".
+// lesson the vault already holds (same key) is not copied, but a forget or pin made here carries
+// over; one whose number another file took gets the next free number. No file is replaced.
+// Returns the count and the renumbered ones, as "L3 as L9".
 function copyLessons(sources, to) {
   fs.mkdirSync(to, { recursive: true, mode: 0o700 });
   let copied = 0;
@@ -40,19 +45,33 @@ function copyLessons(sources, to) {
   for (const from of sources) {
     if (from === to || !fs.existsSync(from)) continue;
     for (const l of readLessons(from)) {
-      const held = readLessons(to);
-      if (held.some((h) => keyOf(h) === keyOf(l))) continue;
-      const id = held.some((h) => h.id === l.id) ? maxId(to) + 1 : l.id;
-      if (id !== l.id) renumbered.push(`L${l.id} as L${id}`);
+      const same = readLessons(to).find((h) => keyOf(h) === keyOf(l));
+      if (same) {
+        if ((RANK[l.status] ?? 0) > (RANK[same.status] ?? 0)) updateLesson(same.id, { status: l.status, verified: l.verified, retired: l.retired }, to);
+        continue;
+      }
       const { front } = parse(fs.readFileSync(lessonFile(l.id, from), 'utf8'));
-      const next = { ...front, title: `L${id}`, ...(front.project && { project: path.basename(front.project) }) };
-      const lines = Object.entries(next).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
-      writeAtomic(lessonFile(id, to), `---\n${lines.join('\n')}\n---\n\nDrafted by brain from ${(next.sources ?? []).length} session(s); see \`sources\`.\n`);
+      for (let id = l.id; ; id = maxId(to) + 1) {
+        const next = { ...front, title: `L${id}`, ...(front.project && { project: path.basename(front.project) }) };
+        const lines = Object.entries(next).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
+        if (!writeNew(lessonFile(id, to), `---\n${lines.join('\n')}\n---\n\nDrafted by brain from ${(next.sources ?? []).length} session(s); see \`sources\`.\n`)) continue;
+        if (id !== l.id) renumbered.push(`L${l.id} as L${id}`);
+        break;
+      }
       copied += 1;
     }
   }
   writeIndex(to);
   return { copied, renumbered };
+}
+
+// The path with symlinks resolved, as far as it exists.
+function real(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.join(real(path.dirname(p)), path.basename(p));
+  }
 }
 
 const USAGE = 'usage: init.mjs [<folder> local|git]';
@@ -69,9 +88,10 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   }
   const dir = path.resolve(cwd, argv[0]);
   const mode = argv[1];
-  const own = path.resolve(brainDir());
-  // Either way round, the records would end up in the vault, and a git vault pushes them.
-  if (within(dir, own) || within(own, dir)) {
+  const own = real(path.resolve(brainDir()));
+  // Either way round, the records would end up in the vault, and a git vault pushes them. Real
+  // paths, so a symlink to brain's folder is caught.
+  if (within(real(dir), own) || within(own, real(dir))) {
     console.error(`brain: ${dir} and brain's records folder ${own} hold one another: pick a vault folder apart from it`);
     return 1;
   }
@@ -100,6 +120,8 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   console.log(`brain: the vault is ${dir} (${mode}); ${added} file(s) added, ${copied} lesson(s) copied in`);
   if (renumbered.length) console.log(`brain: the vault already used some numbers, so ${renumbered.join(', ')}`);
   if (copied) console.log(`brain: the old lesson files stay as a backup; brain now writes lessons in the vault`);
+  // A git vault is shared at once, so a scheduled researcher finds the rules and the lessons.
+  if (mode === 'git') console.log(sync(dir, 'init').line);
   return 0;
 }
 

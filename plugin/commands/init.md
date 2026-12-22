@@ -8,7 +8,7 @@ first: `local` (files only) or `git` (the folder is a git repository they push; 
 scheduled researchers).
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/init.mjs"
+node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/lib/init.mjs"
 ```
 
 Report its output as printed. When it set up a vault, add the next steps in three short lines:

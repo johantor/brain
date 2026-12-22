@@ -29,9 +29,9 @@ changes what it does.
 
 Each lesson is a file, `L12.md`: in the vault's `wiki/lessons/` once you make one
 ([vault.md](vault.md)), else in `~/.claude/brain/lessons/`. A git vault carries them to every
-machine that syncs it. A lesson file loads only if it passes the same checks a new lesson passes,
-so a file that arrived from somewhere else cannot carry a script, a URL or a command into your
-sessions.
+machine that syncs it. A lesson file loads only if it passes brain's checks again, so a file that
+arrived from somewhere else cannot carry a secret, a URL or a path into your sessions, nor a
+script or a command into every project.
 
 A session starts with one line that lists what changed since the last one: your own changes, and
 lessons new to this machine, such as ones another machine pushed. Every change you make is also

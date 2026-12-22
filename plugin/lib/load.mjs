@@ -62,7 +62,7 @@ export function notice(changes, fresh) {
 }
 
 // Once, so a user who never turned brain on learns that it is on and how to stop it.
-const WELCOME = 'brain is on: it learns from your corrections and loads the lessons at session start. /brain:learn off stops it.';
+const WELCOME = 'brain is on: it keeps the rules you state ("always…", "from now on…") as lessons and loads them at session start. /brain:learn off stops it.';
 
 function welcome() {
   const mark = path.join(brainDir(), '.welcomed');

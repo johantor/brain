@@ -37,7 +37,22 @@ export function openDb(file = dbFile()) {
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA busy_timeout = ${BUSY_MS}; PRAGMA journal_mode = WAL;`);
   db.exec(SCHEMA);
+  upgrade(db);
   return db;
+}
+
+// A pre-1.0.0 database held prompts, tool calls and transcript data. 1.0.0 keeps none of it, so
+// the first open drops it rather than wait out the 90 days (PRIVACY.md).
+function upgrade(db) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name IN ('queue', 'transcripts', 'agents', 'lessons', 'skills', 'denials')").get()
+    && !db.prepare("SELECT 1 FROM pragma_table_info('events') WHERE name = 'text'").get()) return;
+  tx(db, () => {
+    db.exec(`DROP VIEW IF EXISTS denials; DROP TABLE IF EXISTS queue; DROP TABLE IF EXISTS transcripts;
+      DROP TABLE IF EXISTS agents; DROP TABLE IF EXISTS lessons; DROP TABLE IF EXISTS skills;`);
+    if (db.prepare("SELECT 1 FROM pragma_table_info('events') WHERE name = 'text'").get()) {
+      db.exec("DELETE FROM events WHERE kind != 'reflect'; UPDATE events SET text = NULL, tool = NULL, call = NULL, code = NULL, agent = NULL;");
+    }
+  });
 }
 
 // Runs fn in one write transaction.

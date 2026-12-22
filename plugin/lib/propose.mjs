@@ -31,12 +31,14 @@ export function codeSpansOk(text) {
 }
 
 // The checks a stored lesson must still pass when it loads, whoever wrote its file: one
-// statement of a known kind, nothing secret, and a global one with no script, URL or command.
+// statement of a known kind, text that scrubbing leaves as it is (so no secret, URL, e-mail,
+// path, IP or host), and a global one with no script, version or command.
 export function safe(l) {
   const d = l?.description;
   if (typeof d !== 'string' || d.length < 20 || d.length > 300 || /[\r\n]/.test(d)) return false;
   if (!KINDS.includes(l.kind) || !['global', 'project'].includes(l.scope) || NEVER.test(d)) return false;
-  if (l.scope === 'global') return !NOT_GLOBAL.test(d) && !VERSION_RE.test(d) && !URL_RE.test(d) && codeSpansOk(d) && !SCRIPT_RE.test(d);
+  if (scrub(d) !== d || URL_RE.test(d)) return false;
+  if (l.scope === 'global') return !NOT_GLOBAL.test(d) && !VERSION_RE.test(d) && codeSpansOk(d) && !SCRIPT_RE.test(d);
   return true;
 }
 

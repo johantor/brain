@@ -22,7 +22,8 @@ worth keeping. Spend a few hundred tokens, not thousands.
 5. **Pick the kind.** `preference` (how the user wants things done), `tool-habit` (which tool,
    and how), `method-error` (a way of working that failed), or `project-fact` (true only in this
    project). Only a `project-fact` may name the project, its paths or its services.
-6. **Propose** it with this session's id, one JSON object on stdin, at most two per message:
+6. **Propose** it with the session id the hook message gave, one JSON object on stdin, at most
+   two per message:
 
    ```bash
    node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/lib/propose.mjs" <<'JSON'

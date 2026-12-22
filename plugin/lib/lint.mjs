@@ -9,7 +9,8 @@ import { findVault } from './vault.mjs';
 
 // Pages brain or the layout owns; they need no sources, index line or inbound link.
 const SPECIAL = new Set(['index', 'log']);
-const LINK = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g;
+// In a table the alias pipe is escaped, `[[page\|alias]]`, so a trailing backslash is not part of the name.
+const LINK = /\[\[([^\]|#\\]+)\\?(?:#[^\]|]*)?(?:\\?\|[^\]]*)?\]\]/g;
 
 function pages(wiki, dir = wiki) {
   const out = [];

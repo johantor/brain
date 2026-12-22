@@ -61,9 +61,12 @@ test('a stated rule asks for a reflection; plain pushback does not', () => {
     'In this repo we keep components in src/ui.',
     'Remember that the API needs a trailing slash.',
     "Don't ever push to main.",
-    'We use Vitest, not Jest.',
+    'We prefer Vitest to Jest.',
   ];
-  const quiet = ['no, not that file', 'wrong, try again', 'stop', 'never mind, do the other one', 'actually use the second option'];
+  const quiet = [
+    'no, not that file', 'wrong, try again', 'stop', 'never mind, do the other one', 'actually use the second option',
+    'Do we use jest or vitest?', 'what does this never-ending loop do',
+  ];
   for (const p of asks) assert.ok(RULE.test(p), p);
   for (const p of quiet) assert.ok(!RULE.test(p), p);
 });
@@ -142,4 +145,20 @@ test('config: learning is on until turned off; an older file keeps its choice', 
   assert.equal(readConfig().learn, false);
   fs.writeFileSync(path.join(process.env.CLAUDE_BRAIN_DIR, 'config.json'), '{"reflect": true, "promote": ["x@y"]}');
   assert.deepEqual(readConfig(), { learn: true, vault: null }, 'a pre-0.12.0 switch reads as on; promote is dropped');
+});
+
+test('the ask names the session, which brain propose needs', () => {
+  assert.match(prompt(freshDb(), 'abc-123', 'Always use pnpm.'), /session abc-123/);
+});
+
+test('opening a pre-1.0.0 database drops its prompts and old tables', () => {
+  const file = path.join(tmp(), 'brain.db');
+  const old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE events (id INTEGER PRIMARY KEY, sid TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT NOT NULL, tool TEXT, call TEXT, code INTEGER, text TEXT, agent TEXT);
+    CREATE TABLE queue (sid TEXT); CREATE TABLE transcripts (sid TEXT);
+    INSERT INTO events (sid, ts, kind, text) VALUES ('s', 1, 'prompt', 'my secret prompt'), ('s', 2, 'reflect', 'distill:rg');`);
+  old.close();
+  const db = openDb(file);
+  assert.deepEqual(db.prepare('SELECT kind, text FROM events').all().map((r) => [r.kind, r.text]), [['reflect', null]]);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('queue', 'transcripts')").get().n, 0);
 });

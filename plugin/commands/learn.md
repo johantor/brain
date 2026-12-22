@@ -6,7 +6,7 @@ Run this one command with the Bash tool. Add `on` or `off` after it only when th
 in `$ARGUMENTS`:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/config.mjs" learn
+node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/lib/config.mjs" learn
 ```
 
 Report its one line of output as printed. When it turned learning off, add one sentence: brain

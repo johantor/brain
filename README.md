@@ -62,8 +62,8 @@ well sourced and timely they are. It never posts anything. Details:
 
 When you state a rule for later in a coding session ("always use pnpm", "in this repo we keep
 components in src/ui", "from now on, tests first"), Claude considers keeping it as a lesson once
-your request is done. Plain pushback ("no, not that file") teaches nothing that lasts, and stores
-nothing. Each lesson is a file in the vault's `wiki/lessons/`, loaded into every later session and
+your request is done. Plain pushback ("no, not that file") teaches nothing that lasts, and Claude
+stores nothing from it. Each lesson is a file in the vault's `wiki/lessons/`, loaded into every later session and
 subagent: this project's first, then the global ones. Claude cites one as (L12) when it changes
 what it does.
 

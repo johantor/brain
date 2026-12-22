@@ -11,6 +11,7 @@ import { refusal } from '../plugin/lib/guard.mjs';
 import { main as init } from '../plugin/lib/init.mjs';
 import { lessonFile, parse, readLessons, writeLesson } from '../plugin/lib/lessons.mjs';
 import { lint } from '../plugin/lib/lint.mjs';
+import { forget as forgetLesson } from '../plugin/lib/manage.mjs';
 import { check, main as proposeMain, store } from '../plugin/lib/propose.mjs';
 import { due, topics } from '../plugin/lib/research.mjs';
 import { sync } from '../plugin/lib/sync.mjs';
@@ -183,15 +184,12 @@ const log = (dir) => execFileSync('git', ['-C', dir, 'log', '--format=%s'], { en
 test('sync commits, pulls and pushes a git vault, and leaves a local one alone', (t) => {
   const { root } = setup(t);
   const { remote, vault } = gitVault(root);
+  // init syncs at once; the first push of an empty repository's clone sets the upstream.
   init([vault, 'git']);
-  // The first sync of an empty repository's clone sets the upstream.
-  const r = sync(vault, 'lessons');
-  assert.equal(r.ok, true, r.line);
-  assert.match(r.line, /committed and pushed/);
-  assert.deepEqual(log(remote), ['brain: lessons']);
+  assert.deepEqual(log(remote), ['brain: init']);
   fs.writeFileSync(path.join(vault, 'raw', 'clips', 'a.md'), 'a source\n');
   assert.match(sync(vault, 'ingest').line, /committed, pulled and pushed/);
-  assert.deepEqual(log(remote), ['brain: ingest', 'brain: lessons']);
+  assert.deepEqual(log(remote), ['brain: ingest', 'brain: init']);
   assert.match(sync(vault).line, /nothing new to commit/);
   const local = path.join(root, 'local');
   init([local, 'local']);
@@ -204,10 +202,11 @@ test('sync commits without pushing when the vault has no remote', (t) => {
   execFileSync('git', ['init', '-q', vault]);
   identity(vault);
   init([vault, 'git']);
+  fs.writeFileSync(path.join(vault, 'raw', 'clips', 'a.md'), 'a source\n');
   const r = sync(vault, 'ingest');
   assert.equal(r.ok, true, r.line);
   assert.match(r.line, /no remote/);
-  assert.deepEqual(log(vault), ['brain: ingest']);
+  assert.deepEqual(log(vault), ['brain: ingest', 'brain: init']);
 });
 
 test('sync stops on a conflict, keeps the commit, and leaves no rebase behind', (t) => {
@@ -265,4 +264,101 @@ test('a lesson stored by brain propose is committed and pushed in a git vault', 
   const input = JSON.stringify({ kind: 'method-error', sessions: ['s3'], description: 'Read the build log before you change the shop build script.' });
   assert.equal(proposeMain(input, '/w/shop'), 0);
   assert.equal(log(remote)[0], 'brain: lesson L2');
+});
+
+test('init never replaces a vault lesson file it cannot parse, and carries a forget over', (t) => {
+  const { db, root } = setup(t);
+  const vault = path.join(root, 'vault');
+  const theirs = path.join(vault, 'wiki', 'lessons');
+  fs.mkdirSync(theirs, { recursive: true });
+  fs.writeFileSync(path.join(theirs, 'L1.md'), '<<<<<<< half a merge\n');
+  // The vault holds our second lesson as a draft; we forgot it here.
+  seen(db, 's2');
+  const { id } = store(db, check({ kind: 'method-error', sessions: ['s2'], description: 'Read the failing log before you guess a cause of a failure.' }, { cwd: '/w/shop' }).lesson, NOW);
+  const ours = readLessons().find((l) => l.id === id);
+  writeLesson({ ...ours, status: 'draft', by: 'x', at: '2026-01-01T00:00:00Z', sources: [] }, theirs);
+  forgetLesson(db, id, NOW);
+  init([vault, 'local']);
+  assert.equal(fs.readFileSync(path.join(theirs, 'L1.md'), 'utf8'), '<<<<<<< half a merge\n');
+  const byText = Object.fromEntries(readLessons().map((l) => [l.description.slice(0, 20), l]));
+  assert.equal(byText['The shop builds with'].id, 3, 'our L1 took the next free number');
+  assert.equal(byText['Read the failing log'].status, 'deprecated', 'the forget carried over');
+});
+
+test('init refuses a link to brain records', (t) => {
+  const { root } = setup(t);
+  fs.symlinkSync(process.env.CLAUDE_BRAIN_DIR, path.join(root, 'link'));
+  assert.equal(init([path.join(root, 'link'), 'local']), 1);
+});
+
+test('a marker written inside a vault makes no unguarded sub-vault', (t) => {
+  const { root } = setup(t);
+  const vault = path.join(root, 'vault');
+  init([vault, 'local']);
+  fs.mkdirSync(path.join(vault, 'wiki', '.brain'), { recursive: true });
+  fs.writeFileSync(path.join(vault, 'wiki', '.brain', 'vault.json'), '{"mode":"local"}');
+  assert.match(refusal({ cwd: vault, tool_input: { file_path: 'wiki/lessons/L1.md' } }), /written by brain/);
+  assert.match(refusal({ cwd: vault, tool_input: { file_path: '.claude/settings.json' } }, { remote: true }), /cloud session/);
+  assert.match(refusal({ cwd: vault, tool_input: { file_path: 'CLAUDE.local.md' } }, { remote: true }), /cloud session/);
+});
+
+test('lesson files: CRLF parses, and a special file is skipped without hanging', (t) => {
+  setup(t);
+  const dir = lessonsDir();
+  const text = fs.readFileSync(lessonFile(1), 'utf8').replace(/\n/g, '\r\n');
+  fs.writeFileSync(lessonFile(1), text);
+  fs.symlinkSync('/dev/zero', path.join(dir, 'L7.md'));
+  const all = readLessons();
+  assert.deepEqual(all.map((l) => l.id), [1]);
+  assert.equal(all[0].scope, 'project');
+});
+
+test('lint reads an escaped alias pipe in a table', (t) => {
+  const { root } = setup(t);
+  const vault = path.join(root, 'vault');
+  init([vault, 'local']);
+  fs.writeFileSync(path.join(vault, 'wiki', 'topics', 'a.md'), '---\nsources: [x]\n---\n');
+  fs.writeFileSync(path.join(vault, 'wiki', 'index.md'), '| page |\n|---|\n| [[topics/a\\|A]] |\n');
+  assert.deepEqual(lint(vault).broken, []);
+});
+
+test('a second machine joins a remote that already has a vault, and its sync pulls', (t) => {
+  const { root } = setup(t);
+  const { remote, vault } = gitVault(root);
+  init([vault, 'git']);
+  // Machine B cloned the empty remote before A pushed, so its branch tracks nothing.
+  const b = path.join(root, 'b');
+  execFileSync('git', ['init', '-q', '-b', 'main', b]);
+  identity(b, 'b');
+  execFileSync('git', ['-C', b, 'remote', 'add', 'origin', remote]);
+  fs.writeFileSync(path.join(vault, 'raw', 'clips', 'from-a.md'), 'from a\n');
+  sync(vault, 'a');
+  assert.equal(init([b, 'git']), 0);
+  fs.writeFileSync(path.join(b, 'raw', 'clips', 'from-b.md'), 'from b\n');
+  const r = sync(b, 'b');
+  assert.equal(r.ok, true, r.line);
+  assert.ok(fs.existsSync(path.join(b, 'raw', 'clips', 'from-a.md')), "it pulled A's work");
+  assert.equal(log(remote)[0], 'brain: b');
+});
+
+test('sync refuses to commit unmerged files', (t) => {
+  const { root } = setup(t);
+  const { vault } = gitVault(root);
+  init([vault, 'git']);
+  fs.writeFileSync(path.join(vault, 'n.md'), 'one\n');
+  sync(vault);
+  execFileSync('git', ['-C', vault, 'checkout', '-q', '-b', 'side']);
+  fs.writeFileSync(path.join(vault, 'n.md'), 'side\n');
+  execFileSync('git', ['-C', vault, 'commit', '-qam', 'side']);
+  execFileSync('git', ['-C', vault, 'checkout', '-q', 'main']);
+  fs.writeFileSync(path.join(vault, 'n.md'), 'main\n');
+  execFileSync('git', ['-C', vault, 'commit', '-qam', 'main']);
+  try {
+    execFileSync('git', ['-C', vault, 'cherry-pick', 'side'], { stdio: 'ignore' });
+  } catch {
+    // The conflict is the point.
+  }
+  const r = sync(vault);
+  assert.equal(r.ok, false);
+  assert.match(r.line, /conflict in progress/);
 });

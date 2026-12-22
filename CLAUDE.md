@@ -57,8 +57,9 @@ None spawns git or a shell beyond its Node call.
   `hookSpecificOutput.additionalContext` asking Claude to use `brain:reflect` after the request.
   `decide()` asks only when learning is on, the prompt matches `RULE` (a rule for later:
   "always", "never" but not "never mind", "from now on", "in this repo we", "remember that"),
-  and the session has fewer than `MAX_PER_SESSION` (3) asks. Plain pushback never asks. The
-  prompt's text is never stored. Then `prune()`.
+  and the session has fewer than `MAX_PER_SESSION` (3) asks; the message carries the session id,
+  which `propose` needs. `RULE` is a marker, not a classifier: pushback that says "never" asks
+  too, and the skill stores nothing. The prompt's text is never stored. Then `prune()`.
 - `hooks/load.sh`, `lib/load.mjs`: `SessionStart` and `SubagentStart`; exits in the cloud. With
   `learn` on, `select()` takes the lesson files (`readLessons()`), keeps the non-`deprecated` ones
   that are global or whose `project` is `projectName(cwd)` and that pass `safe()`, and orders
@@ -71,18 +72,22 @@ None spawns git or a shell beyond its Node call.
   cloud sessions too. `refusal()` resolves the target through symlinks (`real()`), finds its
   vault (`vaultRoot()`), and compares paths without case on darwin and win32. It denies, as JSON,
   a change to a file that exists under `raw/` (a new one is fine), anything under
-  `wiki/lessons/`, and, with `CLAUDE_CODE_REMOTE=true`, `CLAUDE.md`, `research/topics.md` and
-  `.brain/`. A floor, not a sandbox: Bash can still write.
+  `wiki/lessons/`, and, with `CLAUDE_CODE_REMOTE=true`, what steers a later session (`RULES`:
+  `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.mcp.json`, `research/topics.md`; `RULE_DIRS`:
+  `.claude/`, `.brain/`). A floor, not a sandbox: Bash can still write.
 
 ### Lessons
 
 - `lib/lessons.mjs`: the lesson files are the only store, one OKF v0.2 file per lesson,
   `L<id>.md` in `lessonsDir()` (the vault's `wiki/lessons/`, else `<brain dir>/lessons/`), with
   `index.md` rewritten from the files on each write. Frontmatter values are JSON (valid YAML), so
-  `parse()` needs no YAML parser; the body holds no session text. `readLessons()` skips a file
-  that does not parse, reads `project` as a folder name (a pre-1.0.0 path becomes its basename),
-  and adds `created` (`generated.at`) and `arrived` (mtime). `writeLesson()` hard-links a new file
-  at `maxId() + 1`, taking the next number on `EEXIST`, so no file is replaced. `keyOf()` (scope,
+  `parse()` needs no YAML parser and turns CRLF into LF; the body holds no session text.
+  `readLessons()` skips a file that is not a regular file of at most `MAX_BYTES` (a symlink to
+  `/dev/zero` would hang the hook) or does not parse, reads `project` as a folder name (a
+  pre-1.0.0 path becomes its basename), and adds `created` (`generated.at`) and `arrived`
+  (mtime). `maxId()` reads file names, so a file that does not parse still holds its number.
+  `writeNew()` hard-links a file into place and fails on `EEXIST`, so no file is replaced;
+  `writeLesson()` takes the next number until one is free. `keyOf()` (scope,
   project, normalized text) finds a repeat. `recordChange()` adds a `changes` row and a
   `changes.log` line.
 - `lib/propose.mjs`, `skills/reflect/SKILL.md`: the skill decides whether the user stated a
@@ -94,7 +99,9 @@ None spawns git or a shell beyond its Node call.
   needs every session in `sessions` and in the proposing project, refuses a repeat of any lesson
   file, forgotten ones included, and writes a `draft` naming its project by folder. In a git
   vault, `main()` syncs first, so the number and the repeat check see other machines' lessons,
-  then `syncLessons()`. `safe()` is the subset of the checks `load.mjs` applies to every file.
+  then `syncLessons()`. `safe()` is what `load.mjs` checks in every file: a known kind and scope,
+  20 to 300 characters on one line, text `scrub()` leaves as it is (no secret, URL, e-mail, path,
+  IP or host), and for a global lesson no script, version or command with arguments.
 - `lib/manage.mjs`, `commands/lessons.md`, `forget.md`, `undo.md`: `list`, `forget` (sets
   `deprecated`, `retired: "vetoed"`; the key still blocks re-learning), `pin` (`stable`,
   `verified: human:local`), `undo` (restores the `before` of this machine's latest `changes` row
@@ -103,8 +110,9 @@ None spawns git or a shell beyond its Node call.
 - `lib/db.mjs`: `brain.db` on this machine, opened with `umask 077`, the directory 700 and the
   file 600, WAL, `busy_timeout` `BUSY_MS` (2 s, under the hook's 5 s). Tables: `sessions` (sid,
   cwd, started, last), `events` (sid, ts, kind: only `reflect` now), `changes` (id, ts, lesson,
-  action, before, undone). `CREATE ... IF NOT EXISTS`; a pre-1.0.0 database keeps its extra
-  columns and tables, unused. `prune()` drops rows past `KEEP_DAYS` (90).
+  action, before, undone). `CREATE ... IF NOT EXISTS`. `upgrade()` empties a pre-1.0.0 database
+  once: it drops the old tables and view, deletes every event but `reflect`, and nulls the old
+  text columns, so no prompt outlives the upgrade. `prune()` drops rows past `KEEP_DAYS` (90).
 - `lib/scrub.mjs`: `scrub(text, names)`, ordered regex rules, then the project's names
   (`projectNames(cwd)`: the folder, the repo root, each remote's owner and repo, read from
   `.git/config` as a file, no git process; a worktree's `.git` file is followed through
@@ -115,14 +123,17 @@ None spawns git or a shell beyond its Node call.
 - `lib/vault.mjs`, `lib/init.mjs`, `commands/init.md`, `vault-template/`: a folder in Karpathy's
   LLM-wiki shape (`raw/`, `wiki/`, `outputs/`, `research/`, `backlog.md`, the rules in its
   `CLAUDE.md`). `config.json`'s `vault` names it; its `.brain/vault.json` marks it and holds the
-  mode, `local` or `git`, so a cloud session with only the repository finds it (`vaultRoot()`).
+  mode, `local` or `git`, so a cloud session with only the repository finds it (`vaultRoot()`:
+  the outermost marker, so one written inside a vault makes no unguarded sub-vault).
   A vault whose marker is gone reads as none, and lessons fall back to `<brain dir>/lessons`.
   `findVault()`: the vault the session runs in, else the configured one. `/brain:init <folder>
-  local|git` refuses a folder that holds brain's folder or sits inside it, and a `git` folder with
-  no `.git`; copies the template's files the folder lacks (never replacing one); copies every
-  lesson the vault lacks from the current and the default lessons folders, skipping one with the
-  same key and renumbering one whose number is taken; then writes the marker and the config, and
-  marks every `changes` row undone, since a number may have moved. The old folders stay.
+  local|git` refuses a folder that holds brain's folder or sits inside it (real paths), and a
+  `git` folder with no `.git`; copies the template's files the folder lacks (never replacing
+  one); copies every lesson the vault lacks from the current and the default lessons folders with
+  `writeNew()`, renumbering one whose number is taken; for a lesson the vault already holds (same
+  key) it carries a forget or pin made here (`RANK`); then writes the marker and the config,
+  marks every `changes` row undone, since a number may have moved, and in `git` mode syncs. The
+  old folders stay.
 - `commands/ingest.md`, `ask.md`, `lint.md`: the wiki's three operations. Each finds the vault
   and follows its `CLAUDE.md`, which holds the rules once and which the user may edit.
   `lib/lint.mjs` prints what a script can settle (broken `[[links]]` outside code, pages
@@ -137,11 +148,14 @@ None spawns git or a shell beyond its Node call.
   repository's plugins are not installed in cloud sessions (account plugins are); brain creates
   no task.
 - `lib/sync.mjs`, `commands/sync.md`: in a `git` vault, `sync()` stops on a rebase or merge in
-  progress (`midway()`), runs `git add -A`, commits `brain: <what>` when something is staged,
-  pulls with rebase and pushes; with no upstream it pushes `-u origin HEAD` when `origin`
-  exists, else only commits. A failed pull that left a rebase is a conflict: it aborts the rebase
-  and keeps the commit; any other failed pull says so. Each git call is bounded (`TIMEOUT_MS`,
-  15 s) with `GIT_TERMINAL_PROMPT=0`. It never forces. The vault commands run it; no hook does.
+  progress (`midway()`) or any unmerged file (`ls-files -u`), runs `git add -A`, commits
+  `brain: <what>` when something is staged, pulls with rebase and pushes. With no upstream and an
+  `origin`, it fetches: when `origin` has the branch it tracks it and pulls (a second machine
+  joining), else it pushes `-u origin HEAD`; with no `origin` it only commits. A failed pull that
+  left a rebase is a conflict: it aborts the rebase and keeps the commit; any other failure names
+  git's reason (`why()`). Each git call is bounded (`TIMEOUT_MS`, 15 s) with
+  `GIT_TERMINAL_PROMPT=0`. It never forces. The vault commands, `propose`, `manage` and `init`
+  run it; no hook does.
 
 ### Other
 

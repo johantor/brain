@@ -5,7 +5,7 @@ description: "Set up brain's researchers to run on a schedule, as a Claude Code 
 1. Find the vault with the Bash tool, and its mode:
 
    ```bash
-   node "${CLAUDE_PLUGIN_ROOT}/lib/init.mjs"
+   node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/lib/init.mjs"
    ```
 
    If it reports no vault, or a `local` one, say that scheduled researchers run in the cloud on

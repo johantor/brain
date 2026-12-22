@@ -26,8 +26,9 @@ export const keyOf = (l) => `${l.scope}:${l.project ?? ''}:${normalize(l.descrip
 // A file written before 1.0.0 names its project by path; a lesson now names it by folder.
 const projectOf = (p) => (typeof p === 'string' && p ? path.basename(p) : null);
 
+// A file checked out on Windows with core.autocrlf has CRLF line ends.
 export function parse(text) {
-  const m = /^---\n([\s\S]*?)\n---\n\n?([\s\S]*)$/.exec(text);
+  const m = /^---\n([\s\S]*?)\n---\n\n?([\s\S]*)$/.exec(text.replace(/\r\n/g, '\n'));
   if (!m) throw new Error('not a lesson file');
   const front = {};
   for (const line of m[1].split('\n')) {
@@ -37,19 +38,28 @@ export function parse(text) {
   return { front, body: m[2].trimEnd() };
 }
 
-// Every lesson in the folder, by id. A file that does not parse is skipped, not fatal: it may
-// be half a merge, and the other lessons must still load.
+// A lesson file is small. A symlink to /dev/zero or a FIFO, which git can carry, would hang
+// the session-start hook.
+const MAX_BYTES = 16_384;
+
+// Lesson file names in the folder, parsed or not: a number is taken while its file exists.
+export function lessonNames(dir = lessonsDir()) {
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => FILE.test(n)) : [];
+}
+
+// Every lesson in the folder, by id. A file that does not parse, or is not a small regular file,
+// is skipped, not fatal: it may be half a merge, and the other lessons must still load.
 export function readLessons(dir = lessonsDir()) {
-  if (!fs.existsSync(dir)) return [];
   const out = [];
-  for (const name of fs.readdirSync(dir)) {
+  for (const name of lessonNames(dir)) {
     const m = FILE.exec(name);
-    if (!m) continue;
     try {
       const file = path.join(dir, name);
+      const st = fs.lstatSync(file);
+      if (!st.isFile() || st.size > MAX_BYTES) continue;
       const { front } = parse(fs.readFileSync(file, 'utf8'));
       // `arrived`: when the file reached this machine, which a git pull sets; `created`: when it was drafted.
-      out.push({ ...front, id: Number(m[1]), project: projectOf(front.project), created: Date.parse(front.generated?.at ?? '') || 0, arrived: fs.statSync(file).mtimeMs });
+      out.push({ ...front, id: Number(m[1]), project: projectOf(front.project), created: Date.parse(front.generated?.at ?? '') || 0, arrived: st.mtimeMs });
     } catch {
       // Skipped: see above.
     }
@@ -57,8 +67,25 @@ export function readLessons(dir = lessonsDir()) {
   return out.sort((a, b) => a.id - b.id);
 }
 
+// By file name, so a file that does not parse still holds its number.
 export function maxId(dir = lessonsDir()) {
-  return readLessons(dir).reduce((m, l) => Math.max(m, l.id), 0);
+  return lessonNames(dir).reduce((m, n) => Math.max(m, Number(FILE.exec(n)[1])), 0);
+}
+
+// Writes `text` as a new file, never replacing one (a hard link fails on EEXIST). Returns false
+// when the name is taken.
+export function writeNew(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, text, { mode: 0o600 });
+  try {
+    fs.linkSync(tmp, file);
+    return true;
+  } catch (err) {
+    if (err.code === 'EEXIST') return false;
+    throw err;
+  } finally {
+    fs.unlinkSync(tmp);
+  }
 }
 
 // The OKF root index lists every lesson, so a consumer sees what exists before opening files.
@@ -95,17 +122,7 @@ export function render(lesson) {
 export function writeLesson(lesson, dir = lessonsDir()) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   for (let id = maxId(dir) + 1; ; id += 1) {
-    const file = lessonFile(id, dir);
-    const tmp = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, render({ ...lesson, id }), { mode: 0o600 });
-    try {
-      fs.linkSync(tmp, file);
-    } catch (err) {
-      if (err.code !== 'EEXIST') throw err;
-      continue;
-    } finally {
-      fs.unlinkSync(tmp);
-    }
+    if (!writeNew(lessonFile(id, dir), render({ ...lesson, id }))) continue;
     writeIndex(dir);
     return id;
   }

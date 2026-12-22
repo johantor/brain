@@ -1,7 +1,7 @@
 // PreToolUse for Edit, Write, MultiEdit and NotebookEdit: in a vault (#38), refuses to change
 // a file under raw/, which holds sources as saved (a new file there is fine), or anything under
 // wiki/lessons/, which brain owns. In a cloud session, where a scheduled researcher reads the
-// web unattended, it also keeps the vault's rules: CLAUDE.md, research/topics.md and .brain/.
+// web unattended, it also keeps what steers later sessions: the vault's rules, .claude/, .brain/.
 // Bash can still write: this is a floor, not a sandbox.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,9 @@ import { vaultRoot } from './vault.mjs';
 // macOS and Windows match file names without case, so `RAW/a.md` is the real raw/a.md there.
 const FOLD = ['darwin', 'win32'].includes(process.platform);
 const fold = (s) => (FOLD ? s.toLowerCase() : s);
-const RULES = ['CLAUDE.md', path.join('research', 'topics.md')];
+// What steers a later session in the vault, or on the user's machine after a pull.
+const RULES = ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', '.mcp.json', path.join('research', 'topics.md')];
+const RULE_DIRS = ['.brain', '.claude'];
 
 // The path with its existing part resolved through symlinks, so a link into raw/ is caught.
 function real(file) {
@@ -46,8 +48,8 @@ export function refusal(payload, { remote = process.env.CLAUDE_CODE_REMOTE === '
   if (under(path.join('wiki', 'lessons'))) {
     return 'brain: wiki/lessons/ is written by brain. Change a lesson with /brain:lessons, /brain:forget or /brain:undo.';
   }
-  if (remote && (RULES.some((r) => rel === fold(r)) || under('.brain'))) {
-    return "brain: in a cloud session the vault's rules stay as they are: CLAUDE.md, research/topics.md and .brain/. Change them in your own session.";
+  if (remote && (RULES.some((r) => rel === fold(r)) || RULE_DIRS.some(under))) {
+    return "brain: in a cloud session the vault's rules stay as they are: CLAUDE.md, research/topics.md, .claude/ and .brain/. Change them in your own session.";
   }
   return null;
 }

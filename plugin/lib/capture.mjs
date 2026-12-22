@@ -22,7 +22,7 @@ export function record(db, p, { enabled = true, now = Date.now() } = {}) {
   return tx(db, () => {
     db.prepare(UPSERT_SESSION).run(sid, typeof p.cwd === 'string' ? p.cwd : null, now, now);
     const asked = db.prepare("SELECT count(*) AS n FROM events WHERE sid = ? AND kind = 'reflect'").get(sid).n;
-    const context = decide(p.prompt, { enabled, asked });
+    const context = decide(p.prompt, { enabled, asked, sid });
     if (context) db.prepare("INSERT INTO events (sid, ts, kind) VALUES (?, ?, 'reflect')").run(sid, now);
     return context;
   });
